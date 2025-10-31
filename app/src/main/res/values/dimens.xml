@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="padding_default">16dp</dimen>
+    <dimen name="text_size_large">32sp</dimen>
+    <dimen name="text_size_medium">20sp</dimen>
+    <dimen name="text_size_small">16sp</dimen>
+    <!-- Tamanhos da grade -->
+    <dimen name="cell_size">65dp</dimen>
+    <dimen name="cell_margin">2dp</dimen>
+
+    <!-- Tamanhos de texto -->
+    <dimen name="cell_text_size">32sp</dimen>
+    <dimen name="bola_text_size">54sp</dimen>
+
+    <!-- Espaçamentos gerais -->
+    <dimen name="padding_padrao">16dp</dimen>
+
+    <!-- Outros possíveis -->
+    <dimen name="header_text_size">24sp</dimen>
+    <dimen name="botao_text_size">18sp</dimen>
+</resources>

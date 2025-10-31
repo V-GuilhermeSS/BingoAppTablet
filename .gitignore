@@ -1,0 +1,37 @@
+# Android Studio / Gradle
+.gradle/
+.idea/
+*.iml
+local.properties
+build/
+**/build/
+captures/
+.navigation/
+
+# macOS
+.DS_Store
+
+# Log files
+*.log
+
+# Keystores (segurança)
+*.jks
+*.keystore
+
+# Firebase / Crashlytics
+crashlytics.properties
+fabric.properties
+google-services.json
+
+# Arquivos compilados
+*.class
+
+# Arquivos temporários
+*.swp
+*.tmp
+*.bak
+*.orig
+
+# Outros
+*.apk
+*.ap_
