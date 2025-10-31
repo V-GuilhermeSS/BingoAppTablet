@@ -3,7 +3,9 @@ package com.vguilhermess.bingoapptablet;
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -23,20 +25,22 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
     private Button btnSortear;
+    private CheckBox cbSomAtivo;
 
     private int tipoBingo = 75;
     private boolean manualAtivo = false;
     private boolean autoSorteioAtivo = false;
     private boolean autoSorteioPausado = false;
-    private int intervaloSegundos = 2;
+    private int intervaloSegundos = 5;
 
     private Sorteador sorteador;
     private Cronometro cronometro;
-
+    private TextToSpeech tts;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,7 +60,14 @@ public class MainActivity extends AppCompatActivity {
         configurarBolinhasTexto(lastNumberText);
         configurarBolinhasTexto(previousNumberText);
 
-
+        // Inicializa TTS
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                tts.setLanguage(new Locale("pt", "BR"));
+                tts.setPitch(1.0f);
+                tts.setSpeechRate(1.0f);
+            }
+        });
 
         if (savedInstanceState != null) {
             tipoBingo = savedInstanceState.getInt("tipoBingo", 75);
@@ -68,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
 
         cronometro = new Cronometro(tempoSorteioText);
         sorteador = new Sorteador(tipoBingo, numberGrid, lastNumberText, previousNumberText, contadorBolasText, this);
-        sorteador.setIntervaloSegundos(intervaloSegundos); // ✅ Mantém o intervalo após rotação
+        sorteador.setIntervaloSegundos(intervaloSegundos);
         sorteador.inicializarGrade();
 
         if (savedInstanceState != null) {
@@ -83,10 +94,7 @@ public class MainActivity extends AppCompatActivity {
 
             cronometro.setTempoDecorrido(tempoDecorrido);
             boolean cronometroAtivo = savedInstanceState.getBoolean("cronometroAtivo", false);
-            if (cronometroAtivo) {
-                cronometro.iniciar();
-            }
-
+            if (cronometroAtivo) cronometro.iniciar();
 
             if (autoSorteioAtivo && !autoSorteioPausado) {
                 sorteador.iniciarSorteioAutomatico();
@@ -96,8 +104,6 @@ public class MainActivity extends AppCompatActivity {
             atualizarTextoDosBotoes();
         }
 
-
-
         btnSortear.setOnClickListener(view -> {
             if (manualAtivo) {
                 cronometro.iniciar();
@@ -106,16 +112,17 @@ public class MainActivity extends AppCompatActivity {
                 if (autoSorteioPausado) {
                     cronometro.iniciar();
                     autoSorteioPausado = false;
-                    btnSortear.setText(R.string.pause);
+                    btnSortear.setText("Pausar");
                     sorteador.iniciarSorteioAutomatico();
                 } else {
                     autoSorteioPausado = true;
                     cronometro.parar();
-                    btnSortear.setText(R.string.continuar);
+                    btnSortear.setText("Continuar");
                     sorteador.pausarSorteio();
                 }
             } else {
-                sorteador.sortearNumeroUnico();
+                int numero = sorteador.sortearNumeroUnico();
+                falarNumero(numero);
                 cronometro.iniciar();
             }
         });
@@ -152,11 +159,10 @@ public class MainActivity extends AppCompatActivity {
         tv.setPadding(padding, padding, padding, padding);
 
         int tamanho = (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 100, getResources().getDisplayMetrics()); // 🔹 ajuste conforme desejar
+                TypedValue.COMPLEX_UNIT_DIP, 100, getResources().getDisplayMetrics());
         tv.setWidth(tamanho);
         tv.setHeight(tamanho);
     }
-
 
     private void mostrarDialogoManual() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -173,13 +179,26 @@ public class MainActivity extends AppCompatActivity {
 
             int numero = Integer.parseInt(texto);
             boolean sucesso = sorteador.marcarNumeroManual(numero);
-            if (!sucesso) {
+            if (sucesso) {
+                falarNumero(numero);
+            } else {
                 Toast.makeText(this, "Número inválido ou já marcado!", Toast.LENGTH_SHORT).show();
             }
         });
 
         builder.setNegativeButton("Cancelar", null);
         builder.show();
+    }
+
+    public void falarNumero(int numero) {
+        if (cbSomAtivo != null && cbSomAtivo.isChecked() && numero > 0 && tts != null) {
+            String texto = "Número " + numero;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "NUMERO_ID");
+            } else {
+                tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null);
+            }
+        }
     }
 
     @SuppressLint("SetTextI18n")
@@ -192,6 +211,7 @@ public class MainActivity extends AppCompatActivity {
         int paddingPx = (int) (16 * getResources().getDisplayMetrics().density);
         layout.setPadding(paddingPx, paddingPx, paddingPx, paddingPx);
 
+        // Tipo de Bingo
         String[] opcoes = {"Bingo 1–75", "Bingo 1–90"};
         Spinner spinnerTipo = new Spinner(this);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
@@ -201,68 +221,70 @@ public class MainActivity extends AppCompatActivity {
         spinnerTipo.setSelection(tipoBingo == 75 ? 0 : 1);
         layout.addView(spinnerTipo);
 
+        // CheckBox - Modo Manual
         CheckBox cbManual = new CheckBox(this);
         cbManual.setText("Sorteio Manual");
         cbManual.setChecked(manualAtivo);
         layout.addView(cbManual);
 
-
+        // CheckBox - Sorteio Automático
         CheckBox cbAuto = new CheckBox(this);
         cbAuto.setText("Sorteio Automático");
         cbAuto.setChecked(autoSorteioAtivo);
         layout.addView(cbAuto);
 
+        // CheckBox - Som Ativo (nova instância local, preservando estado)
+        CheckBox cbSomDialogo = new CheckBox(this);
+        cbSomDialogo.setText("Som ativado");
+        cbSomDialogo.setChecked(cbSomAtivo != null && cbSomAtivo.isChecked());
+        layout.addView(cbSomDialogo);
+
+        // Spinner - Intervalo de sorteio
         Spinner spinnerIntervalo = criarSpinnerIntervalo(intervaloSegundos);
         layout.addView(spinnerIntervalo);
 
         builder.setView(layout);
 
         builder.setPositiveButton("OK", (dialog, which) -> {
-            int novoTipo = spinnerTipo.getSelectedItemPosition() == 0 ? 75 : 90;
-            boolean tipoAlterado = (tipoBingo != novoTipo);
+            tipoBingo = spinnerTipo.getSelectedItemPosition() == 0 ? 75 : 90;
+            manualAtivo = cbManual.isChecked();
+            autoSorteioAtivo = cbAuto.isChecked();
+            intervaloSegundos = (Integer) spinnerIntervalo.getSelectedItem();
 
-            boolean novoManual = cbManual.isChecked();
-            boolean novoAuto = cbAuto.isChecked();
-            int novoIntervalo = (Integer) spinnerIntervalo.getSelectedItem();
+            // Atualiza o estado da checkbox principal
+            if (cbSomAtivo == null) {
+                cbSomAtivo = new CheckBox(this);
+            }
+            cbSomAtivo.setChecked(cbSomDialogo.isChecked());
 
-            // Atualizar flags
-            boolean mudouIntervalo = (intervaloSegundos != novoIntervalo);
-
-            tipoBingo = novoTipo;
-            manualAtivo = novoManual;
-            autoSorteioAtivo = novoAuto;
-            autoSorteioPausado = false;
-            intervaloSegundos = novoIntervalo;
-
-            // Atualiza apenas o que precisa
-            if (tipoAlterado) {
+            // Atualiza configurações sem resetar o sorteio
+            if (sorteador.getNumerosSorteados().isEmpty()) {
                 sorteador.setTipoBingo(tipoBingo);
-                sorteador.resetar();
-                cronometro.resetar();
                 sorteador.inicializarGrade();
-
-                Toast.makeText(this, "Novo tipo de bingo selecionado!", Toast.LENGTH_SHORT).show();
-            }
-
-            // ✅ Ajusta o intervalo durante o jogo sem resetar
-            if (mudouIntervalo) {
+            } else {
+                // Só muda o intervalo se o jogo já estiver em andamento
                 sorteador.setIntervaloSegundos(intervaloSegundos);
-                Toast.makeText(this, "Intervalo atualizado para " + intervaloSegundos + "s", Toast.LENGTH_SHORT).show();
             }
 
-            // Inicia sorteio automático se estiver ativo
-            if (autoSorteioAtivo && !tipoAlterado) {
+
+            // Inicia sorteio automático se marcado
+            if (autoSorteioAtivo) {
                 sorteador.iniciarSorteioAutomatico();
                 cronometro.iniciar();
+                autoSorteioPausado = false;
+            } else {
+                sorteador.pausarSorteio();
+                cronometro.parar();
             }
 
             atualizarTextoDosBotoes();
         });
 
-
         builder.setNegativeButton("Cancelar", null);
         builder.show();
     }
+
+
 
     @SuppressLint("SetTextI18n")
     private void atualizarTextoDosBotoes() {
@@ -272,7 +294,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private Spinner criarSpinnerIntervalo(int intervaloAtual) {
-        Integer[] intervalos = {1, 2, 3, 5, 10, 20};
+        Integer[] intervalos = {5, 10, 20};
         Spinner spinner = new Spinner(this);
         ArrayAdapter<Integer> adapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, intervalos);
@@ -299,7 +321,6 @@ public class MainActivity extends AppCompatActivity {
         outState.putBoolean("autoSorteioPausado", autoSorteioPausado);
         outState.putInt("intervaloSegundos", intervaloSegundos);
 
-        // 🔹 Salvar o estado do sorteio
         if (sorteador != null) {
             outState.putIntegerArrayList("numerosSorteados", sorteador.getNumerosSorteados());
         }
@@ -310,4 +331,12 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+        super.onDestroy();
+    }
 }

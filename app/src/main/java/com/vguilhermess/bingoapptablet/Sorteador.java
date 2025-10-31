@@ -57,12 +57,13 @@ public class Sorteador {
     public void setIntervaloSegundos(int novoIntervalo) {
         this.intervaloSegundos = novoIntervalo;
 
-        // Se o sorteio automático estiver ativo, reagendar com o novo tempo
+        // Se o sorteio estiver rodando, apenas reagenda sem resetar o número exibido
         if (rodando && sorteioRunnable != null) {
             handler.removeCallbacks(sorteioRunnable);
-            handler.postDelayed(sorteioRunnable, intervaloSegundos * 10L);
+            handler.postDelayed(sorteioRunnable, intervaloSegundos * 1000L);
         }
     }
+
 
     public void inicializarGrade() {
         grid.removeAllViews();
@@ -71,13 +72,12 @@ public class Sorteador {
         Resources res = activity.getResources();
         DisplayMetrics metrics = res.getDisplayMetrics();
 
-        // Obtém valores do dimens.xml
         int tamanho = (int) TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP,
                 res.getDimension(R.dimen.cell_size) / metrics.density,
                 metrics);
 
-        float tamanhoFonte = res.getDimension(R.dimen.cell_text_size); // já em px
+        float tamanhoFonte = res.getDimension(R.dimen.cell_text_size);
         int margem = (int) res.getDimension(R.dimen.cell_margin);
 
         for (int i = 1; i <= tipoBingo; i++) {
@@ -99,16 +99,6 @@ public class Sorteador {
         }
     }
 
-
-
-    private int calcularTamanhoCelula() {
-        int screenWidth = activity.getResources().getDisplayMetrics().widthPixels;
-        activity.getResources().getConfiguration();
-        boolean emPaisagem = activity.getResources().getConfiguration().orientation ==
-                Configuration.ORIENTATION_LANDSCAPE;
-        return emPaisagem ? (int) (screenWidth / 21.0) : (int) (screenWidth / 11.0);
-    }
-
     public void resetar() {
         inicializarNumeros();
         for (TextView cell : celulas) {
@@ -118,7 +108,7 @@ public class Sorteador {
         previousNumberText.setText("--");
         contadorBolasText.setText("0");
         rodando = false;
-        handler.removeCallbacks(sorteioRunnable);
+        if (sorteioRunnable != null) handler.removeCallbacks(sorteioRunnable);
     }
 
     public void iniciarSorteioAutomatico() {
@@ -129,7 +119,13 @@ public class Sorteador {
                 @Override
                 public void run() {
                     if (!rodando) return;
-                    sortearNumeroUnico();
+                    int numero = sortearNumeroUnico();
+
+                    // Chama o TTS do MainActivity
+                    if (numero > 0 && activity instanceof MainActivity) {
+                        ((MainActivity) activity).falarNumero(numero);
+                    }
+
                     handler.postDelayed(this, intervaloSegundos * 1000L);
                 }
             };
@@ -139,19 +135,19 @@ public class Sorteador {
         handler.postDelayed(sorteioRunnable, intervaloSegundos * 1000L);
     }
 
-
-
     public void pausarSorteio() {
         rodando = false;
-        handler.removeCallbacks(sorteioRunnable);
+        if (sorteioRunnable != null) handler.removeCallbacks(sorteioRunnable);
     }
 
-    public void sortearNumeroUnico() {
+    public int sortearNumeroUnico() {
         if (!todosNumeros.isEmpty()) {
             int numero = todosNumeros.remove(0);
             numerosSorteados.add(numero);
             atualizarInterface(numero);
+            return numero;
         }
+        return -1;
     }
 
     public boolean marcarNumeroManual(int numero) {
@@ -182,5 +178,4 @@ public class Sorteador {
     public ArrayList<Integer> getNumerosSorteados() {
         return numerosSorteados;
     }
-
 }
