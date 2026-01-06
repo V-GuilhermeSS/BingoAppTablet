@@ -2,7 +2,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
 
-    <solid android:color="#FFEB3B"/> <!-- fundo azul -->
+    <solid android:color="#FFEB3B"/> <!-- cor ouro -->
     <stroke
         android:width="2dp"
         android:color="#000000"/> <!-- borda preta para destaque -->

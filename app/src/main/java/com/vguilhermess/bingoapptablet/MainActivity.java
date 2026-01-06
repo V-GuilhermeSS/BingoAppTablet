@@ -2,14 +2,15 @@ package com.vguilhermess.bingoapptablet;
 
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.graphics.Color;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -57,8 +58,17 @@ public class MainActivity extends AppCompatActivity {
         Button btnReset = findViewById(R.id.btnReset);
         Button btnConfig = findViewById(R.id.btnConfig);
 
-        configurarBolinhasTexto(lastNumberText);
-        configurarBolinhasTexto(previousNumberText);
+        configurarBolinhasTexto(
+                lastNumberText,
+                R.dimen.number_text_size,
+                R.dimen.last_number_text_size
+        );
+
+        configurarBolinhasTexto(
+                previousNumberText,
+                R.dimen.previous_number_circle_size,
+                R.dimen.previous_number_text_size
+        );
 
         // Inicializa TTS
         tts = new TextToSpeech(this, status -> {
@@ -112,12 +122,12 @@ public class MainActivity extends AppCompatActivity {
                 if (autoSorteioPausado) {
                     cronometro.iniciar();
                     autoSorteioPausado = false;
-                    btnSortear.setText("Pausar");
+                    btnSortear.setText(R.string.pausar);
                     sorteador.iniciarSorteioAutomatico();
                 } else {
                     autoSorteioPausado = true;
                     cronometro.parar();
-                    btnSortear.setText("Continuar");
+                    btnSortear.setText(R.string.continuar);
                     sorteador.pausarSorteio();
                 }
             } else {
@@ -147,19 +157,24 @@ public class MainActivity extends AppCompatActivity {
         atualizarTextoDosBotoes();
     }
 
-    private void configurarBolinhasTexto(TextView tv) {
+    private void configurarBolinhasTexto(
+            TextView tv,
+            int dimenTamanho,
+            int dimenTexto
+
+    ) {
         tv.setBackgroundResource(R.drawable.circle_highlight);
         tv.setTextColor(Color.BLACK);
-        tv.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 54);
         tv.setGravity(Gravity.CENTER);
 
-        int padding = (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 16, getResources().getDisplayMetrics());
-        tv.setPadding(padding, padding, padding, padding);
+        tv.setTextSize(
+                TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(dimenTexto)
+        );
 
-        int tamanho = (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 100, getResources().getDisplayMetrics());
+        tv.setPadding(0,0,0,0);
+
+        int tamanho = getResources().getDimensionPixelSize(dimenTamanho);
         tv.setWidth(tamanho);
         tv.setHeight(tamanho);
     }
@@ -193,6 +208,17 @@ public class MainActivity extends AppCompatActivity {
     public void falarNumero(int numero) {
         if (cbSomAtivo != null && cbSomAtivo.isChecked() && numero > 0 && tts != null) {
             String texto = "Número " + numero;
+            // Ajuste da velocidade (pode vir de configuração do usuário)
+            tts.setSpeechRate(0.8f); // mais lento
+            // tts.setSpeechRate(1.2f); // mais rápido
+
+            // Ajuste do volume global do stream de mídia
+            AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (audioManager != null) {
+                int maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, maxVolume, 0);
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null, "NUMERO_ID");
             } else {
@@ -294,7 +320,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private Spinner criarSpinnerIntervalo(int intervaloAtual) {
-        Integer[] intervalos = {5, 10, 20};
+        Integer[] intervalos = {3, 5, 10, 15, 20};
         Spinner spinner = new Spinner(this);
         ArrayAdapter<Integer> adapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, intervalos);

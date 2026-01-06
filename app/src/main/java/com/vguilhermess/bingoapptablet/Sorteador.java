@@ -1,7 +1,6 @@
 package com.vguilhermess.bingoapptablet;
 
 import android.app.Activity;
-import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.os.Handler;
