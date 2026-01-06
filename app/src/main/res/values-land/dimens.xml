@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- sw600dp\dimens.xml -->
+<resources>
+    <dimen name="padding_default">16dp</dimen>
+    <dimen name="text_size_large">32sp</dimen>
+    <dimen name="text_size_medium">20sp</dimen>
+    <dimen name="text_size_small">16sp</dimen>
+    <!-- Tamanhos da grade -->
+    <dimen name="cell_size">68dp</dimen>
+    <dimen name="cell_margin">6dp</dimen>
+
+    <!-- Tamanhos de texto -->
+    <dimen name="cell_text_size">34sp</dimen>
+    <dimen name="bola_text_size">54sp</dimen>
+
+    <!-- Espaçamentos gerais -->
+    <dimen name="padding_padrao">16dp</dimen>
+
+    <!-- Outros possíveis -->
+    <dimen name="header_text_size">24sp</dimen>
+    <dimen name="botao_text_size">18sp</dimen>
+    <!-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx -->
+    <!-- Texto principal -->
+    <dimen name="title_text_size">80sp</dimen>
+
+    <!-- Número sorteado -->
+    <dimen name="number_text_size">38sp</dimen>
+    <dimen name="last_number_circle_size">80dp</dimen>
+    <dimen name="last_number_text_size">48sp</dimen>
+
+    <!-- Último número -->
+    <dimen name="previous_number_circle_size">60dp</dimen>
+    <dimen name="previous_number_text_size">32sp</dimen>
+    <dimen name="ultimo_numero_text_size">38sp</dimen>
+
+    <!-- Contador de bolas -->
+    <dimen name="bolas_sorteadas_text_size">38sp</dimen>
+    <dimen name="contador_bolas_text_size">38sp</dimen>
+
+    <!-- Cronômetro -->
+    <dimen name="tempo_sorteio_label_size">38sp</dimen>
+    <dimen name="tempo_sorteio_value_size">38sp</dimen>
+
+    <!-- Botões -->
+    <dimen name="button_text_size">18sp</dimen>
+
+
+</resources>
