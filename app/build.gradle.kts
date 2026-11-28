@@ -17,6 +17,7 @@ android {
         // ⚠️ API 19 exige que o desugaring esteja explicitamente habilitado
         // para uso de lambdas / APIs Java 8 em runtime
         multiDexKeepFile = file("multidex-config.txt")
+        vectorDrawables.useSupportLibrary = true
     }
 
     buildTypes {

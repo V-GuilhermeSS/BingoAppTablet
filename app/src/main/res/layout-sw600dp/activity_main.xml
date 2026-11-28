@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mainLayout"
     android:layout_width="match_parent"
@@ -8,89 +9,138 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <!-- ============================================ -->
-    <!-- PAINEL SUPERIOR (cards lado a lado)          -->
-    <!-- ============================================ -->
+    <LinearLayout
+        android:id="@+id/titleContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_title_gradient"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="20dp"
+        android:paddingTop="12dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="12dp">
+
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginRight="12dp"
+            android:contentDescription="@string/app_name"
+            app:srcCompat="@drawable/ic_shamrock" />
+
+        <TextView
+            android:id="@+id/appTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:shadowColor="#80000000"
+            android:shadowDx="3"
+            android:shadowDy="3"
+            android:shadowRadius="6"
+            android:text="@string/playbingo"
+            android:textAllCaps="true"
+            android:textColor="#FFFFFF"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <View
+            android:layout_width="4dp"
+            android:layout_height="48dp"
+            android:background="@color/accent" />
+    </LinearLayout>
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/card_background_elevated"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/numero_sorteado"
+                    android:textAllCaps="true"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/lastNumber"
+                    android:layout_width="@dimen/last_number_circle_size"
+                    android:layout_height="@dimen/last_number_circle_size"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/circle_ball_last"
+                    android:gravity="center"
+                    android:text="@string/land_last_number"
+                    android:textColor="@color/ball_selected_text"
+                    android:textSize="@dimen/last_number_text_size"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ultimo_numero_sorteado"
+                    android:textAllCaps="true"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/previousNumber"
+                    android:layout_width="@dimen/previous_number_circle_size"
+                    android:layout_height="@dimen/previous_number_circle_size"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/circle_ball_default"
+                    android:gravity="center"
+                    android:text="@string/land_previous_number"
+                    android:textColor="@color/ball_default_text"
+                    android:textSize="@dimen/previous_number_text_size"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
         android:baselineAligned="false"
         android:orientation="horizontal"
-        android:weightSum="3">
+        android:weightSum="2">
 
-        <!-- ============ CARD 1: TÍTULO + BOLAS ============ -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginRight="6dp"
             android:layout_weight="1"
-            android:layout_marginRight="8dp"
-            android:background="@drawable/card_background_elevated"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:id="@+id/appTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:gravity="center"
-                android:text="@string/playbingo"
-                android:textColor="@color/primary"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <!-- Bola atual -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/numero_sorteado"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/lastNumber"
-                android:layout_width="@dimen/last_number_circle_size"
-                android:layout_height="@dimen/last_number_circle_size"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/circle_ball_last"
-                android:gravity="center"
-                android:text="@string/land_last_number"
-                android:textColor="@color/ball_selected_text"
-                android:textSize="@dimen/last_number_text_size"
-                android:textStyle="bold" />
-
-            <!-- Bola anterior -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/ultimo_numero_sorteado"
-                android:textAllCaps="true"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/previousNumber"
-                android:layout_width="@dimen/previous_number_circle_size"
-                android:layout_height="@dimen/previous_number_circle_size"
-                android:layout_marginTop="6dp"
-                android:background="@drawable/circle_ball_default"
-                android:gravity="center"
-                android:text="@string/land_previous_number"
-                android:textColor="@color/ball_default_text"
-                android:textSize="@dimen/previous_number_text_size"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- ============ CARD 2: CONTADOR ============ -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:layout_marginLeft="4dp"
-            android:layout_marginRight="4dp"
             android:background="@drawable/card_background_elevated"
             android:gravity="center"
             android:orientation="vertical"
@@ -102,33 +152,24 @@
                 android:text="@string/bolas_sorteadas"
                 android:textAllCaps="true"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/contadorBolas"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="8dp"
                 android:text="@string/contador_bolas"
                 android:textColor="@color/primary"
-                android:textSize="64sp"
+                android:textSize="44sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="bolas"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- ============ CARD 3: CRONÔMETRO ============ -->
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
             android:layout_weight="1"
-            android:layout_marginLeft="8dp"
             android:background="@drawable/card_background_elevated"
             android:gravity="center"
             android:orientation="vertical"
@@ -140,24 +181,21 @@
                 android:text="@string/tempo_de_sorteio"
                 android:textAllCaps="true"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/tempoSorteio"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="8dp"
                 android:fontFamily="monospace"
                 android:text="@string/tempo"
                 android:textColor="@color/accent_dark"
-                android:textSize="48sp"
+                android:textSize="36sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- ============================================ -->
-    <!-- GRADE DE NÚMEROS                             -->
-    <!-- ============================================ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -169,11 +207,13 @@
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:fadingEdge="none"
             android:scrollbars="none">
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:fadingEdge="none"
                 android:scrollbars="none"
                 tools:ignore="SpeakableTextPresentCheck">
 
@@ -182,17 +222,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:alignmentMode="alignMargins"
-                    android:columnCount="10"
+                    android:columnCount="8"
                     android:padding="4dp"
-                    android:rowCount="10"
+                    android:rowCount="12"
                     android:useDefaultMargins="false" />
             </HorizontalScrollView>
         </ScrollView>
     </LinearLayout>
 
-    <!-- ============================================ -->
-    <!-- BOTÕES DE CONTROLE                           -->
-    <!-- ============================================ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -205,7 +242,7 @@
             android:id="@+id/btnSortear"
             style="@style/AppButtonAccent"
             android:layout_width="0dp"
-            android:layout_height="64dp"
+            android:layout_height="60dp"
             android:layout_marginRight="6dp"
             android:layout_weight="1"
             android:text="@string/btn_sortear" />
@@ -214,7 +251,7 @@
             android:id="@+id/btnConfig"
             style="@style/AppButton"
             android:layout_width="0dp"
-            android:layout_height="64dp"
+            android:layout_height="60dp"
             android:layout_marginLeft="3dp"
             android:layout_marginRight="3dp"
             android:layout_weight="1"
@@ -224,7 +261,7 @@
             android:id="@+id/btnReset"
             style="@style/AppButtonDanger"
             android:layout_width="0dp"
-            android:layout_height="64dp"
+            android:layout_height="60dp"
             android:layout_marginLeft="6dp"
             android:layout_weight="1"
             android:text="@string/btn_resetar" />

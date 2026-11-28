@@ -1,3 +1,4 @@
 com/vguilhermess/bingoapptablet/MainActivity.class
 com/vguilhermess/bingoapptablet/Sorteador.class
 com/vguilhermess/bingoapptablet/Cronometro.class
+com/vguilhermess/bingoapptablet/MyApplication.class
