@@ -1,0 +1,3 @@
+com/vguilhermess/bingoapptablet/MainActivity.class
+com/vguilhermess/bingoapptablet/Sorteador.class
+com/vguilhermess/bingoapptablet/Cronometro.class

@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primaryColor">#1565C0</color>
-    <color name="primaryDarkColor">#0D47A1</color>
-    <color name="accentColor">#FF4081</color>
-    <color name="textColorPrimary">#000000</color>
-    <color name="textColorSecondary">#666666</color>
+    <color name="primary">#1E3A8A</color>
+    <color name="primary_dark">#152C6B</color>
+    <color name="primary_light">#3B5FD9</color>
+    <color name="accent">#F59E0B</color>
+    <color name="accent_dark">#D97706</color>
+
+    <color name="bg_gradient_start">#F0F4FF</color>
+    <color name="bg_gradient_end">#E0E9FF</color>
+    <color name="surface">#FFFFFF</color>
+
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_on_primary">#FFFFFF</color>
+
+    <color name="ball_default_border">#94A3B8</color>
+    <color name="ball_default_text">#334155</color>
+    <color name="ball_selected_bg">#22C55E</color>
+    <color name="ball_selected_border">#15803D</color>
+    <color name="ball_selected_text">#FFFFFF</color>
+    <color name="ball_last_bg">#F59E0B</color>
+    <color name="ball_last_border">#B45309</color>
 </resources>

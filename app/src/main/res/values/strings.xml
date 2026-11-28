@@ -1,42 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BingoApp</string>
-    <string name="resetar">Resetar</string>
-    <string name="sortear">Sortear</string>
-    <string name="encerrar">Encerrar</string>
-    <string name="sorteio_automatico">Sorteio Automático</string>
-    <string name="continuar">Continuar</string>
-    <string name="pausar">Pausar</string>
-    <string name="tempo">00:00</string>
-    <string name="playbingo">PlayBingo!!</string>
-    <string name="numero_sorteado">Número sorteado:</string>
-    <string name="last_number">--</string>
-    <string name="ultimo_numero_sorteado">Último número:</string>
-    <string name="previous_number">--</string>
-    <string name="bolas_sorteadas">Bolas sorteadas:</string>
+    <string name="app_name">Bingo App Tablet</string>
+    <string name="playbingo">Play Bingo</string>
+
+    <string name="numero_sorteado">Número Sorteado</string>
+    <string name="ultimo_numero_sorteado">Último Número</string>
+    <string name="bolas_sorteadas">Bolas Sorteadas</string>
+    <string name="tempo_de_sorteio">Tempo de Sorteio</string>
+
+    <string name="land_last_number">--</string>
+    <string name="land_previous_number">--</string>
     <string name="contador_bolas">0</string>
-    <string name="tempo_de_sorteio">Tempo de sorteio:</string>
-    <string name="cronometro">00:00</string>
+    <string name="tempo">00:00</string>
+
     <string name="btn_sortear">Sortear</string>
     <string name="btn_configurar">Configurar</string>
     <string name="btn_resetar">Resetar</string>
-    <string name="text_view_version">Version 1.0.0</string>
-    <string name="land_playbingo">PlayBingo!!</string>
-    <string name="land_numero_sorteado">Número sorteado:</string>
-    <string name="land_last_number">--</string>
-    <string name="land_previous_number">--</string>
-    <string name="land_ultimo_numero_sorteado">Último número sorteado:</string>
-    <string name="land_bolas_sorteadas">Bolas sorteadas:</string>
-    <string name="land_contadorBolas">0</string>
-    <string name="land_tempo_de_sorteio">Tempo de sorteio:</string>
-    <string name="land_tempo">00:00</string>
-    <string name="land_btnSortear">Sortear</string>
-    <string name="land_btnConfigurar">Configurar</string>
-    <string name="land_btnResetar">Resetar</string>
-    <string name="land_version_1_0_0">Version 1.0.0</string>
-    <string name="pause">Pausar</string>
-    <string name="tempo_sorteio_vazio">--:--</string>
-    <string name="grade_numeros_desc">Grade de números do bingo</string>
-    <string name="descricao_numero_sorteado">Último número sorteado</string>
 
-
+    <string name="pausar">Pausar</string>
+    <string name="continuar">Continuar</string>
+    <string name="marcar">Marcar</string>
 </resources>

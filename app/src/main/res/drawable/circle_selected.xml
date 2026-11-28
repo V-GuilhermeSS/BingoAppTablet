@@ -1,14 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-
-    <solid android:color="#FFEB3B"/> <!-- cor ouro -->
-    <stroke
-        android:width="2dp"
-        android:color="#000000"/> <!-- borda preta para destaque -->
-    <padding
-        android:left="4dp"
-        android:top="4dp"
-        android:right="4dp"
-        android:bottom="4dp"/>
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:left="2dp"
+        android:top="3dp">
+        <shape android:shape="oval">
+            <solid android:color="#2222C55E" />
+        </shape>
+    </item>
+    <item
+        android:bottom="3dp"
+        android:right="2dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/ball_selected_bg"
+                android:startColor="#4ADE80"
+                android:type="linear" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/ball_selected_border" />
+        </shape>
+    </item>
+</layer-list>

@@ -7,8 +7,12 @@ import android.os.Handler;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
+import android.view.animation.OvershootInterpolator;
 import android.widget.GridLayout;
 import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -55,14 +59,11 @@ public class Sorteador {
 
     public void setIntervaloSegundos(int novoIntervalo) {
         this.intervaloSegundos = novoIntervalo;
-
-        // Se o sorteio estiver rodando, apenas reagenda sem resetar o número exibido
         if (rodando && sorteioRunnable != null) {
             handler.removeCallbacks(sorteioRunnable);
             handler.postDelayed(sorteioRunnable, intervaloSegundos * 1000L);
         }
     }
-
 
     public void inicializarGrade() {
         grid.removeAllViews();
@@ -82,8 +83,8 @@ public class Sorteador {
         for (int i = 1; i <= tipoBingo; i++) {
             TextView cell = new TextView(activity);
             cell.setText(String.format(Locale.US, "%02d", i));
-            cell.setTextColor(Color.BLACK);
-            cell.setBackgroundResource(R.drawable.circle_background);
+            cell.setTextColor(ContextCompat.getColor(activity, R.color.ball_default_text));
+            cell.setBackgroundResource(R.drawable.circle_ball_default);
             cell.setGravity(Gravity.CENTER);
             cell.setTextSize(TypedValue.COMPLEX_UNIT_PX, tamanhoFonte);
 
@@ -101,10 +102,15 @@ public class Sorteador {
     public void resetar() {
         inicializarNumeros();
         for (TextView cell : celulas) {
-            cell.setBackgroundResource(R.drawable.circle_background);
+            cell.setBackgroundResource(R.drawable.circle_ball_default);
+            cell.setTextColor(ContextCompat.getColor(activity, R.color.ball_default_text));
         }
         lastNumberText.setText("--");
         previousNumberText.setText("--");
+        previousNumberText.setBackgroundResource(R.drawable.circle_ball_default);
+        previousNumberText.setTextColor(ContextCompat.getColor(activity, R.color.ball_default_text));
+        lastNumberText.setBackgroundResource(R.drawable.circle_ball_last);
+        lastNumberText.setTextColor(Color.WHITE);
         contadorBolasText.setText("0");
         rodando = false;
         if (sorteioRunnable != null) handler.removeCallbacks(sorteioRunnable);
@@ -120,7 +126,6 @@ public class Sorteador {
                     if (!rodando) return;
                     int numero = sortearNumeroUnico();
 
-                    // Chama o TTS do MainActivity
                     if (numero > 0 && activity instanceof MainActivity) {
                         ((MainActivity) activity).falarNumero(numero);
                     }
@@ -159,19 +164,49 @@ public class Sorteador {
         return true;
     }
 
-    private void atualizarInterface(int numero) {
-        activity.runOnUiThread(() -> {
-            previousNumberText.setText(numerosSorteados.size() > 1
-                    ? String.format(Locale.US, "%02d", numerosSorteados.get(numerosSorteados.size() - 2))
-                    : "--");
-            lastNumberText.setText(String.format(Locale.US, "%02d", numero));
-            contadorBolasText.setText(String.valueOf(numerosSorteados.size()));
+    private void atualizarInterface(final int numero) {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                // Bola anterior
+                if (numerosSorteados.size() > 1) {
+                    int anterior = numerosSorteados.get(numerosSorteados.size() - 2);
+                    previousNumberText.setText(String.format(Locale.US, "%02d", anterior));
+                } else {
+                    previousNumberText.setText("--");
+                }
+                previousNumberText.setBackgroundResource(R.drawable.circle_ball_default);
+                previousNumberText.setTextColor(ContextCompat.getColor(activity, R.color.ball_default_text));
 
-            if (numero >= 1 && numero <= celulas.size()) {
-                TextView cell = celulas.get(numero - 1);
-                cell.setBackgroundResource(R.drawable.circle_selected);
+                // Bola atual (destaque)
+                lastNumberText.setText(String.format(Locale.US, "%02d", numero));
+                lastNumberText.setBackgroundResource(R.drawable.circle_ball_last);
+                lastNumberText.setTextColor(Color.WHITE);
+                animarBola(lastNumberText);
+
+                // Contador
+                contadorBolasText.setText(String.valueOf(numerosSorteados.size()));
+
+                // Célula da grade
+                if (numero >= 1 && numero <= celulas.size()) {
+                    TextView cell = celulas.get(numero - 1);
+                    cell.setBackgroundResource(R.drawable.circle_ball_selected);
+                    cell.setTextColor(Color.WHITE);
+                    animarBola(cell);
+                }
             }
         });
+    }
+
+    private void animarBola(View view) {
+        view.setScaleX(0.6f);
+        view.setScaleY(0.6f);
+        view.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(350)
+                .setInterpolator(new OvershootInterpolator(1.8f))
+                .start();
     }
 
     public ArrayList<Integer> getNumerosSorteados() {

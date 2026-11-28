@@ -11,6 +11,7 @@ import android.speech.tts.TextToSpeech;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -24,6 +25,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.ContextCompat;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -58,9 +60,14 @@ public class MainActivity extends AppCompatActivity {
         Button btnReset = findViewById(R.id.btnReset);
         Button btnConfig = findViewById(R.id.btnConfig);
 
+        // ===== Animação de entrada da tela =====
+        View painel = findViewById(R.id.mainLayout);
+        painel.setAlpha(0f);
+        painel.animate().alpha(1f).setDuration(400).start();
+
         configurarBolinhasTexto(
                 lastNumberText,
-                R.dimen.number_text_size,
+                R.dimen.last_number_circle_size,
                 R.dimen.last_number_text_size
         );
 
@@ -70,12 +77,19 @@ public class MainActivity extends AppCompatActivity {
                 R.dimen.previous_number_text_size
         );
 
+        // CheckBox interno para persistir a preferência de som
+        cbSomAtivo = new CheckBox(this);
+        cbSomAtivo.setChecked(true);
+
         // Inicializa TTS
-        tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                tts.setLanguage(new Locale("pt", "BR"));
-                tts.setPitch(1.0f);
-                tts.setSpeechRate(1.0f);
+        tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+            @Override
+            public void onInit(int status) {
+                if (status == TextToSpeech.SUCCESS) {
+                    tts.setLanguage(new Locale("pt", "BR"));
+                    tts.setPitch(1.0f);
+                    tts.setSpeechRate(1.0f);
+                }
             }
         });
 
@@ -84,7 +98,8 @@ public class MainActivity extends AppCompatActivity {
             manualAtivo = savedInstanceState.getBoolean("manualAtivo", false);
             autoSorteioAtivo = savedInstanceState.getBoolean("autoSorteioAtivo", false);
             autoSorteioPausado = savedInstanceState.getBoolean("autoSorteioPausado", false);
-            intervaloSegundos = savedInstanceState.getInt("intervaloSegundos", 2);
+            intervaloSegundos = savedInstanceState.getInt("intervaloSegundos", 5);
+            cbSomAtivo.setChecked(savedInstanceState.getBoolean("somAtivo", true));
         }
 
         cronometro = new Cronometro(tempoSorteioText);
@@ -110,70 +125,71 @@ public class MainActivity extends AppCompatActivity {
                 sorteador.iniciarSorteioAutomatico();
                 cronometro.iniciar();
             }
-
-            atualizarTextoDosBotoes();
         }
 
-        btnSortear.setOnClickListener(view -> {
-            if (manualAtivo) {
-                cronometro.iniciar();
-                mostrarDialogoManual();
-            } else if (autoSorteioAtivo) {
-                if (autoSorteioPausado) {
+        atualizarTextoDosBotoes();
+
+        btnSortear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (manualAtivo) {
                     cronometro.iniciar();
-                    autoSorteioPausado = false;
-                    btnSortear.setText(R.string.pausar);
-                    sorteador.iniciarSorteioAutomatico();
+                    mostrarDialogoManual();
+                } else if (autoSorteioAtivo) {
+                    if (autoSorteioPausado) {
+                        cronometro.iniciar();
+                        autoSorteioPausado = false;
+                        btnSortear.setText(R.string.pausar);
+                        sorteador.iniciarSorteioAutomatico();
+                    } else {
+                        autoSorteioPausado = true;
+                        cronometro.parar();
+                        btnSortear.setText(R.string.continuar);
+                        sorteador.pausarSorteio();
+                    }
                 } else {
-                    autoSorteioPausado = true;
-                    cronometro.parar();
-                    btnSortear.setText(R.string.continuar);
-                    sorteador.pausarSorteio();
+                    int numero = sorteador.sortearNumeroUnico();
+                    falarNumero(numero);
+                    cronometro.iniciar();
                 }
-            } else {
-                int numero = sorteador.sortearNumeroUnico();
-                falarNumero(numero);
-                cronometro.iniciar();
             }
         });
 
-        btnReset.setOnClickListener(view -> new AlertDialog.Builder(MainActivity.this)
-                .setTitle("Confirmar reinício")
-                .setMessage("Tem certeza que deseja resetar o jogo?\nTodos os números sorteados serão perdidos.")
-                .setPositiveButton("Sim, resetar", (dialog, which) -> {
-                    autoSorteioAtivo = false;
-                    autoSorteioPausado = false;
-                    manualAtivo = false;
-                    sorteador.resetar();
-                    cronometro.resetar();
-                    sorteador.inicializarGrade();
-                    atualizarTextoDosBotoes();
-                })
-                .setNegativeButton("Cancelar", null)
-                .show());
+        btnReset.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Confirmar reinício")
+                        .setMessage("Tem certeza que deseja resetar o jogo?\nTodos os números sorteados serão perdidos.")
+                        .setPositiveButton("Sim, resetar", (dialog, which) -> {
+                            autoSorteioAtivo = false;
+                            autoSorteioPausado = false;
+                            manualAtivo = false;
+                            sorteador.resetar();
+                            cronometro.resetar();
+                            sorteador.inicializarGrade();
+                            atualizarTextoDosBotoes();
+                        })
+                        .setNegativeButton("Cancelar", null)
+                        .show();
+            }
+        });
 
-        btnConfig.setOnClickListener(view -> mostrarDialogoConfiguracao());
-
-        atualizarTextoDosBotoes();
+        btnConfig.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                mostrarDialogoConfiguracao();
+            }
+        });
     }
 
-    private void configurarBolinhasTexto(
-            TextView tv,
-            int dimenTamanho,
-            int dimenTexto
-
-    ) {
-        tv.setBackgroundResource(R.drawable.circle_highlight);
-        tv.setTextColor(Color.BLACK);
+    private void configurarBolinhasTexto(TextView tv, int dimenTamanho, int dimenTexto) {
         tv.setGravity(Gravity.CENTER);
-
         tv.setTextSize(
                 TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(dimenTexto)
         );
-
-        tv.setPadding(0,0,0,0);
-
+        tv.setPadding(0, 0, 0, 0);
         int tamanho = getResources().getDimensionPixelSize(dimenTamanho);
         tv.setWidth(tamanho);
         tv.setHeight(tamanho);
@@ -208,11 +224,8 @@ public class MainActivity extends AppCompatActivity {
     public void falarNumero(int numero) {
         if (cbSomAtivo != null && cbSomAtivo.isChecked() && numero > 0 && tts != null) {
             String texto = "Número " + numero;
-            // Ajuste da velocidade (pode vir de configuração do usuário)
-            tts.setSpeechRate(0.8f); // mais lento
-            // tts.setSpeechRate(1.2f); // mais rápido
+            tts.setSpeechRate(0.8f);
 
-            // Ajuste do volume global do stream de mídia
             AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (audioManager != null) {
                 int maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
@@ -237,7 +250,6 @@ public class MainActivity extends AppCompatActivity {
         int paddingPx = (int) (16 * getResources().getDisplayMetrics().density);
         layout.setPadding(paddingPx, paddingPx, paddingPx, paddingPx);
 
-        // Tipo de Bingo
         String[] opcoes = {"Bingo 1–75", "Bingo 1–90"};
         Spinner spinnerTipo = new Spinner(this);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
@@ -247,25 +259,21 @@ public class MainActivity extends AppCompatActivity {
         spinnerTipo.setSelection(tipoBingo == 75 ? 0 : 1);
         layout.addView(spinnerTipo);
 
-        // CheckBox - Modo Manual
         CheckBox cbManual = new CheckBox(this);
         cbManual.setText("Sorteio Manual");
         cbManual.setChecked(manualAtivo);
         layout.addView(cbManual);
 
-        // CheckBox - Sorteio Automático
         CheckBox cbAuto = new CheckBox(this);
         cbAuto.setText("Sorteio Automático");
         cbAuto.setChecked(autoSorteioAtivo);
         layout.addView(cbAuto);
 
-        // CheckBox - Som Ativo (nova instância local, preservando estado)
         CheckBox cbSomDialogo = new CheckBox(this);
         cbSomDialogo.setText("Som ativado");
         cbSomDialogo.setChecked(cbSomAtivo != null && cbSomAtivo.isChecked());
         layout.addView(cbSomDialogo);
 
-        // Spinner - Intervalo de sorteio
         Spinner spinnerIntervalo = criarSpinnerIntervalo(intervaloSegundos);
         layout.addView(spinnerIntervalo);
 
@@ -277,23 +285,15 @@ public class MainActivity extends AppCompatActivity {
             autoSorteioAtivo = cbAuto.isChecked();
             intervaloSegundos = (Integer) spinnerIntervalo.getSelectedItem();
 
-            // Atualiza o estado da checkbox principal
-            if (cbSomAtivo == null) {
-                cbSomAtivo = new CheckBox(this);
-            }
             cbSomAtivo.setChecked(cbSomDialogo.isChecked());
 
-            // Atualiza configurações sem resetar o sorteio
             if (sorteador.getNumerosSorteados().isEmpty()) {
                 sorteador.setTipoBingo(tipoBingo);
                 sorteador.inicializarGrade();
             } else {
-                // Só muda o intervalo se o jogo já estiver em andamento
                 sorteador.setIntervaloSegundos(intervaloSegundos);
             }
 
-
-            // Inicia sorteio automático se marcado
             if (autoSorteioAtivo) {
                 sorteador.iniciarSorteioAutomatico();
                 cronometro.iniciar();
@@ -309,8 +309,6 @@ public class MainActivity extends AppCompatActivity {
         builder.setNegativeButton("Cancelar", null);
         builder.show();
     }
-
-
 
     @SuppressLint("SetTextI18n")
     private void atualizarTextoDosBotoes() {
@@ -346,6 +344,7 @@ public class MainActivity extends AppCompatActivity {
         outState.putBoolean("autoSorteioAtivo", autoSorteioAtivo);
         outState.putBoolean("autoSorteioPausado", autoSorteioPausado);
         outState.putInt("intervaloSegundos", intervaloSegundos);
+        outState.putBoolean("somAtivo", cbSomAtivo != null && cbSomAtivo.isChecked());
 
         if (sorteador != null) {
             outState.putIntegerArrayList("numerosSorteados", sorteador.getNumerosSorteados());

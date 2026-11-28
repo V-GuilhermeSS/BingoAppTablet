@@ -48,7 +48,6 @@ public class Cronometro {
         return ativo;
     }
 
-
     public void resetar() {
         handler.removeCallbacks(runnable);
         segundos = 0;
@@ -59,9 +58,6 @@ public class Cronometro {
         }
     }
 
-
-
-    // 🔹 Campos e métodos mínimos para restaurar o tempo
     public long getTempoDecorrido() {
         return segundos;
     }
