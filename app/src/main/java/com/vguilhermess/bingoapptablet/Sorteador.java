@@ -51,14 +51,12 @@ public class Sorteador {
                     View parent = (View) grid.getParent();
                     int larguraPai = parent != null ? parent.getWidth() : 0;
 
-                    // Fallback: se o pai for 0, tenta a própria grid
                     if (larguraPai == 0) larguraPai = grid.getWidth();
 
                     if (larguraPai > 0) {
                         removerListener(this);
                         construirGrade(larguraPai);
                     }
-                    // Se ainda for 0, aguarda o próximo layout
                 }
             };
 
@@ -107,9 +105,6 @@ public class Sorteador {
 
     /**
      * Restaura os números sorteados SILENCIOSAMENTE.
-     * Deve ser chamado ANTES de inicializarGrade() quando a Activity
-     * é recriada (ex: ao girar a tela). Popula as listas internas
-     * sem mexer em UI (as células ainda não existem neste ponto).
      */
     public void restaurarNumeros(ArrayList<Integer> numeros) {
         if (numeros == null || numeros.isEmpty()) return;
@@ -131,7 +126,6 @@ public class Sorteador {
         celulas.clear();
         removerListener(layoutListener);
 
-        // Força o GridLayout (e o pai) a re-medir, disparando o listener
         grid.requestLayout();
         if (grid.getParent() instanceof View) {
             ((View) grid.getParent()).requestLayout();
@@ -143,9 +137,7 @@ public class Sorteador {
     private void construirGrade(int larguraPai) {
         Resources res = activity.getResources();
         DisplayMetrics metrics = res.getDisplayMetrics();
-        float densidade = metrics.density;
 
-        // Largura: pai menos padding do grid (e do pai, se houver)
         int larguraDisponivel = larguraPai
                 - grid.getPaddingLeft()
                 - grid.getPaddingRight();
@@ -225,7 +217,7 @@ public class Sorteador {
             }
         }
 
-        // Atualiza o painel (último, anterior, contador)
+        // Atualiza o painel
         if (!numerosSorteados.isEmpty()) {
             int ultimo = numerosSorteados.get(numerosSorteados.size() - 1);
             lastNumberText.setText(String.format(Locale.US, "%02d", ultimo));
@@ -317,7 +309,6 @@ public class Sorteador {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                // Bola anterior
                 if (numerosSorteados.size() > 1) {
                     int anterior = numerosSorteados.get(numerosSorteados.size() - 2);
                     previousNumberText.setText(String.format(Locale.US, "%02d", anterior));
@@ -328,16 +319,13 @@ public class Sorteador {
                 previousNumberText.setTextColor(
                         ContextCompat.getColor(activity, R.color.ball_default_text));
 
-                // Bola atual (destaque)
                 lastNumberText.setText(String.format(Locale.US, "%02d", numero));
                 lastNumberText.setBackgroundResource(R.drawable.circle_ball_last);
                 lastNumberText.setTextColor(Color.WHITE);
                 animarBola(lastNumberText);
 
-                // Contador
                 contadorBolasText.setText(String.valueOf(numerosSorteados.size()));
 
-                // Célula da grade
                 if (numero >= 1 && numero <= celulas.size()) {
                     TextView cell = celulas.get(numero - 1);
                     cell.setBackgroundResource(R.drawable.circle_ball_selected);

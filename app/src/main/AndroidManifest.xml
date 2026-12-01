@@ -36,6 +36,15 @@
 
         </activity>
 
+        <!-- ✅ NOVA: tela de configurações -->
+        <activity
+            android:name=".ConfiguracoesActivity"
+            android:exported="false"
+            android:label="Configurações"
+            android:screenOrientation="unspecified"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+            android:windowSoftInputMode="stateHidden|adjustPan" />
+
     </application>
 
 </manifest>
