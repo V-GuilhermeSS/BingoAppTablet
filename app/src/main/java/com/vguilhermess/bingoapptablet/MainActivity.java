@@ -3,7 +3,6 @@ package com.vguilhermess.bingoapptablet;
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,10 +21,8 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
-import androidx.core.content.ContextCompat;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -106,18 +103,20 @@ public class MainActivity extends AppCompatActivity {
         cronometro = new Cronometro(tempoSorteioText);
         sorteador = new Sorteador(tipoBingo, numberGrid, lastNumberText, previousNumberText, contadorBolasText, this);
         sorteador.setIntervaloSegundos(intervaloSegundos);
+
+        // ✅ Restaura os números ANTES de construir a grade
+        // (evita animações desnecessárias e garante que a grade já nasça com os estados corretos)
+        if (savedInstanceState != null) {
+            ArrayList<Integer> numerosSorteados = savedInstanceState.getIntegerArrayList("numerosSorteados");
+            if (numerosSorteados != null && !numerosSorteados.isEmpty()) {
+                sorteador.restaurarNumeros(numerosSorteados);
+            }
+        }
+
         sorteador.inicializarGrade();
 
         if (savedInstanceState != null) {
-            ArrayList<Integer> numerosSorteados = savedInstanceState.getIntegerArrayList("numerosSorteados");
             long tempoDecorrido = savedInstanceState.getLong("tempoDecorrido", 0);
-
-            if (numerosSorteados != null && !numerosSorteados.isEmpty()) {
-                for (int num : numerosSorteados) {
-                    sorteador.marcarNumeroManual(num);
-                }
-            }
-
             cronometro.setTempoDecorrido(tempoDecorrido);
             boolean cronometroAtivo = savedInstanceState.getBoolean("cronometroAtivo", false);
             if (cronometroAtivo) cronometro.iniciar();
@@ -338,7 +337,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onSaveInstanceState(@NonNull Bundle outState) {
+    protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("tipoBingo", tipoBingo);
         outState.putBoolean("manualAtivo", manualAtivo);
@@ -359,10 +358,19 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (sorteador != null) {
+            sorteador.pausarSorteio();
+        }
+
+        if (cronometro != null) {
+            cronometro.parar();
+        }
+
         if (tts != null) {
             tts.stop();
             tts.shutdown();
         }
+
         super.onDestroy();
     }
 }

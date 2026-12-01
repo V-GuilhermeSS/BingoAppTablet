@@ -3,11 +3,14 @@ package com.vguilhermess.bingoapptablet;
 import android.app.Activity;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Handler;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.animation.OvershootInterpolator;
 import android.widget.GridLayout;
 import android.widget.TextView;
@@ -19,6 +22,8 @@ import java.util.Collections;
 import java.util.Locale;
 
 public class Sorteador {
+
+    private static final String TAG = "BingoGrid";
 
     private int tipoBingo;
     private final ArrayList<Integer> todosNumeros = new ArrayList<>();
@@ -33,7 +38,32 @@ public class Sorteador {
     private boolean rodando = false;
     private int intervaloSegundos = 2;
 
-    public Sorteador(int tipoBingo, GridLayout grid, TextView last, TextView previous, TextView contador, Activity act) {
+    /**
+     * Listener que dispara quando o layout estiver pronto.
+     * Mede o PAI do GridLayout (que tem largura real mesmo com o grid vazio)
+     * em vez de depender de grid.getWidth() — que fica 0 quando o GridLayout
+     * está dentro de ScrollView/HorizontalScrollView sem filhos.
+     */
+    private final ViewTreeObserver.OnGlobalLayoutListener layoutListener =
+            new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    View parent = (View) grid.getParent();
+                    int larguraPai = parent != null ? parent.getWidth() : 0;
+
+                    // Fallback: se o pai for 0, tenta a própria grid
+                    if (larguraPai == 0) larguraPai = grid.getWidth();
+
+                    if (larguraPai > 0) {
+                        removerListener(this);
+                        construirGrade(larguraPai);
+                    }
+                    // Se ainda for 0, aguarda o próximo layout
+                }
+            };
+
+    public Sorteador(int tipoBingo, GridLayout grid, TextView last, TextView previous,
+                     TextView contador, Activity act) {
         this.tipoBingo = tipoBingo;
         this.grid = grid;
         this.lastNumberText = last;
@@ -41,6 +71,16 @@ public class Sorteador {
         this.contadorBolasText = contador;
         this.activity = act;
         inicializarNumeros();
+    }
+
+    private void removerListener(ViewTreeObserver.OnGlobalLayoutListener listener) {
+        ViewTreeObserver observer = grid.getViewTreeObserver();
+        if (!observer.isAlive()) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+            observer.removeOnGlobalLayoutListener(listener);
+        } else {
+            observer.removeGlobalOnLayoutListener(listener);
+        }
     }
 
     private void inicializarNumeros() {
@@ -65,20 +105,98 @@ public class Sorteador {
         }
     }
 
+    /**
+     * Restaura os números sorteados SILENCIOSAMENTE.
+     * Deve ser chamado ANTES de inicializarGrade() quando a Activity
+     * é recriada (ex: ao girar a tela). Popula as listas internas
+     * sem mexer em UI (as células ainda não existem neste ponto).
+     */
+    public void restaurarNumeros(ArrayList<Integer> numeros) {
+        if (numeros == null || numeros.isEmpty()) return;
+
+        numerosSorteados.clear();
+        numerosSorteados.addAll(numeros);
+
+        todosNumeros.clear();
+        for (int i = 1; i <= tipoBingo; i++) {
+            if (!numerosSorteados.contains(i)) {
+                todosNumeros.add(i);
+            }
+        }
+        Collections.shuffle(todosNumeros);
+    }
+
     public void inicializarGrade() {
         grid.removeAllViews();
         celulas.clear();
+        removerListener(layoutListener);
 
+        // Força o GridLayout (e o pai) a re-medir, disparando o listener
+        grid.requestLayout();
+        if (grid.getParent() instanceof View) {
+            ((View) grid.getParent()).requestLayout();
+        }
+
+        grid.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
+    }
+
+    private void construirGrade(int larguraPai) {
         Resources res = activity.getResources();
         DisplayMetrics metrics = res.getDisplayMetrics();
+        float densidade = metrics.density;
 
-        int tamanho = (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                res.getDimension(R.dimen.cell_size) / metrics.density,
-                metrics);
+        // Largura: pai menos padding do grid (e do pai, se houver)
+        int larguraDisponivel = larguraPai
+                - grid.getPaddingLeft()
+                - grid.getPaddingRight();
 
-        float tamanhoFonte = res.getDimension(R.dimen.cell_text_size);
-        int margem = (int) res.getDimension(R.dimen.cell_margin);
+        if (larguraDisponivel <= 0) {
+            Log.w(TAG, "Largura inválida: " + larguraDisponivel + ". Abortando.");
+            return;
+        }
+
+        int alvoCelulaPhone  = (int) res.getDimension(R.dimen.grid_target_cell_phone);
+        int alvoCelulaTablet = (int) res.getDimension(R.dimen.grid_target_cell_tablet);
+        int limiarTablet     = (int) res.getDimension(R.dimen.grid_tablet_threshold);
+        int minimo           = (int) res.getDimension(R.dimen.grid_cell_min_size);
+        int maximo           = (int) res.getDimension(R.dimen.grid_cell_max_size);
+        int margem           = (int) res.getDimension(R.dimen.cell_margin);
+
+        int minColunas = res.getInteger(R.integer.grid_min_columns);
+        int maxColunas = res.getInteger(R.integer.grid_max_columns);
+
+        float fontRatio;
+        try {
+            fontRatio = Float.parseFloat(res.getString(R.string.grid_font_ratio));
+        } catch (Exception e) {
+            fontRatio = 0.38f;
+        }
+
+        int alvoCelulaPx = larguraDisponivel > limiarTablet
+                ? alvoCelulaTablet
+                : alvoCelulaPhone;
+
+        int colunas = larguraDisponivel / alvoCelulaPx;
+        if (colunas < minColunas) colunas = minColunas;
+        if (colunas > maxColunas) colunas = maxColunas;
+
+        int linhas = (int) Math.ceil((double) tipoBingo / colunas);
+
+        grid.setColumnCount(colunas);
+        grid.setRowCount(linhas);
+
+        int tamanhoCelula = (larguraDisponivel / colunas) - (margem * 2);
+        if (tamanhoCelula < minimo) tamanhoCelula = minimo;
+        if (tamanhoCelula > maximo) tamanhoCelula = maximo;
+
+        float tamanhoFonte = tamanhoCelula * fontRatio;
+
+        Log.d(TAG, "Largura pai: " + larguraPai + "px"
+                + " | largura disp: " + larguraDisponivel + "px"
+                + " | colunas: " + colunas
+                + " | linhas: " + linhas
+                + " | célula: " + tamanhoCelula + "px"
+                + " | fonte: " + tamanhoFonte + "px");
 
         for (int i = 1; i <= tipoBingo; i++) {
             TextView cell = new TextView(activity);
@@ -89,14 +207,45 @@ public class Sorteador {
             cell.setTextSize(TypedValue.COMPLEX_UNIT_PX, tamanhoFonte);
 
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-            params.width = tamanho;
-            params.height = tamanho;
+            params.width = tamanhoCelula;
+            params.height = tamanhoCelula;
             params.setMargins(margem, margem, margem, margem);
             cell.setLayoutParams(params);
 
             celulas.add(cell);
             grid.addView(cell);
         }
+
+        // Reaplica o estado das bolas já sorteadas
+        for (int numero : numerosSorteados) {
+            if (numero >= 1 && numero <= celulas.size()) {
+                TextView cell = celulas.get(numero - 1);
+                cell.setBackgroundResource(R.drawable.circle_ball_selected);
+                cell.setTextColor(Color.WHITE);
+            }
+        }
+
+        // Atualiza o painel (último, anterior, contador)
+        if (!numerosSorteados.isEmpty()) {
+            int ultimo = numerosSorteados.get(numerosSorteados.size() - 1);
+            lastNumberText.setText(String.format(Locale.US, "%02d", ultimo));
+            lastNumberText.setBackgroundResource(R.drawable.circle_ball_last);
+            lastNumberText.setTextColor(Color.WHITE);
+
+            if (numerosSorteados.size() > 1) {
+                int anterior = numerosSorteados.get(numerosSorteados.size() - 2);
+                previousNumberText.setText(String.format(Locale.US, "%02d", anterior));
+            } else {
+                previousNumberText.setText("--");
+            }
+            previousNumberText.setBackgroundResource(R.drawable.circle_ball_default);
+            previousNumberText.setTextColor(
+                    ContextCompat.getColor(activity, R.color.ball_default_text));
+
+            contadorBolasText.setText(String.valueOf(numerosSorteados.size()));
+        }
+
+        grid.requestLayout();
     }
 
     public void resetar() {
@@ -176,7 +325,8 @@ public class Sorteador {
                     previousNumberText.setText("--");
                 }
                 previousNumberText.setBackgroundResource(R.drawable.circle_ball_default);
-                previousNumberText.setTextColor(ContextCompat.getColor(activity, R.color.ball_default_text));
+                previousNumberText.setTextColor(
+                        ContextCompat.getColor(activity, R.color.ball_default_text));
 
                 // Bola atual (destaque)
                 lastNumberText.setText(String.format(Locale.US, "%02d", numero));

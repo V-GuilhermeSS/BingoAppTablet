@@ -1,20 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- values/dimens.xml — SMARTPHONE RETRATO (fallback padrão) -->
 <resources>
+    <!-- ============================================= -->
+    <!-- Espaçamentos gerais                            -->
+    <!-- ============================================= -->
+    <dimen name="padding_default">16dp</dimen>
+    <dimen name="padding_padrao">16dp</dimen>
+
+    <!-- ============================================= -->
+    <!-- Títulos e cabeçalhos                           -->
+    <!-- ============================================= -->
+    <dimen name="title_text_size">26sp</dimen>
+    <dimen name="header_text_size">20sp</dimen>
+
+    <!-- ============================================= -->
+    <!-- Bolas de destaque (última e anterior)          -->
+    <!-- ============================================= -->
     <dimen name="last_number_circle_size">110dp</dimen>
     <dimen name="previous_number_circle_size">80dp</dimen>
     <dimen name="last_number_text_size">48sp</dimen>
     <dimen name="previous_number_text_size">32sp</dimen>
     <dimen name="number_text_size">14sp</dimen>
 
-    <dimen name="cell_size">64dp</dimen>
-    <dimen name="cell_text_size">22sp</dimen>
-    <dimen name="cell_margin">5dp</dimen>
-
-    <dimen name="title_text_size">26sp</dimen>
-    <dimen name="tempo_sorteio_label_size">12sp</dimen>
-    <dimen name="tempo_sorteio_value_size">24sp</dimen>
+    <!-- ============================================= -->
+    <!-- Textos do painel                               -->
+    <!-- ============================================= -->
+    <dimen name="ultimo_numero_text_size">12sp</dimen>
     <dimen name="bolas_sorteadas_text_size">12sp</dimen>
     <dimen name="contador_bolas_text_size">24sp</dimen>
-    <dimen name="ultimo_numero_text_size">12sp</dimen>
+    <dimen name="tempo_sorteio_label_size">12sp</dimen>
+    <dimen name="tempo_sorteio_value_size">24sp</dimen>
     <dimen name="button_text_size">16sp</dimen>
+    <dimen name="botao_text_size">16sp</dimen>
+
+    <!-- ============================================= -->
+    <!-- Grade auto-ajustável                           -->
+    <!-- (lida pelo Sorteador.construirGrade())         -->
+    <!-- ============================================= -->
+    <dimen name="cell_margin">3dp</dimen>
+    <dimen name="grid_target_cell_phone">72dp</dimen>
+    <dimen name="grid_target_cell_tablet">72dp</dimen>
+    <dimen name="grid_tablet_threshold">700dp</dimen>
+    <dimen name="grid_cell_min_size">44dp</dimen>
+    <dimen name="grid_cell_max_size">110dp</dimen>
+    <integer name="grid_min_columns">6</integer>
+    <integer name="grid_max_columns">15</integer>
+    <string name="grid_font_ratio">0.38</string>
+
+    <!-- ============================================= -->
+    <!-- Legado (mantido como fallback)                 -->
+    <!-- ============================================= -->
+    <dimen name="cell_size">64dp</dimen>
+    <dimen name="cell_text_size">22sp</dimen>
+    <dimen name="bola_text_size">40sp</dimen>
+    <dimen name="text_size_large">24sp</dimen>
+    <dimen name="text_size_medium">16sp</dimen>
+    <dimen name="text_size_small">14sp</dimen>
 </resources>

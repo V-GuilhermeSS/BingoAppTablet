@@ -7,8 +7,11 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_main_gradient"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="12dp">
 
+    <!-- ============================================ -->
+    <!-- TÍTULO COM EFEITOS                            -->
+    <!-- ============================================ -->
     <LinearLayout
         android:id="@+id/titleContainer"
         android:layout_width="match_parent"
@@ -54,6 +57,9 @@
             android:background="@color/accent" />
     </LinearLayout>
 
+    <!-- ============================================ -->
+    <!-- PAINEL: 3 CARDS LADO A LADO                   -->
+    <!-- ============================================ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -61,6 +67,7 @@
         android:orientation="horizontal"
         android:weightSum="3">
 
+        <!-- Card 1: bolas -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -69,7 +76,7 @@
             android:background="@drawable/card_background_elevated"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -113,6 +120,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Card 2: contador -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -122,7 +130,7 @@
             android:background="@drawable/card_background_elevated"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -151,6 +159,7 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
+        <!-- Card 3: cronômetro -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -159,7 +168,7 @@
             android:background="@drawable/card_background_elevated"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -182,6 +191,9 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- ============================================ -->
+    <!-- GRADE (auto-ajuste)                           -->
+    <!-- ============================================ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -190,32 +202,34 @@
         android:background="@drawable/card_background"
         android:padding="8dp">
 
-        <ScrollView
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:fadingEdge="none"
+            android:fillViewport="true"
             android:scrollbars="none">
 
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+            <ScrollView
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
                 android:fadingEdge="none"
-                android:scrollbars="none"
-                tools:ignore="SpeakableTextPresentCheck">
+                android:fillViewport="true"
+                android:scrollbars="none">
 
                 <GridLayout
                     android:id="@+id/numberGrid"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:alignmentMode="alignMargins"
-                    android:columnCount="10"
                     android:padding="4dp"
-                    android:rowCount="10"
                     android:useDefaultMargins="false" />
-            </HorizontalScrollView>
-        </ScrollView>
+            </ScrollView>
+        </HorizontalScrollView>
     </LinearLayout>
 
+    <!-- ============================================ -->
+    <!-- BOTÕES DE CONTROLE                            -->
+    <!-- ============================================ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -228,28 +242,31 @@
             android:id="@+id/btnSortear"
             style="@style/AppButtonAccent"
             android:layout_width="0dp"
-            android:layout_height="64dp"
+            android:layout_height="wrap_content"
             android:layout_marginRight="6dp"
             android:layout_weight="1"
+            android:minHeight="64dp"
             android:text="@string/btn_sortear" />
 
         <Button
             android:id="@+id/btnConfig"
             style="@style/AppButton"
             android:layout_width="0dp"
-            android:layout_height="64dp"
+            android:layout_height="wrap_content"
             android:layout_marginLeft="3dp"
             android:layout_marginRight="3dp"
             android:layout_weight="1"
+            android:minHeight="64dp"
             android:text="@string/btn_configurar" />
 
         <Button
             android:id="@+id/btnReset"
             style="@style/AppButtonDanger"
             android:layout_width="0dp"
-            android:layout_height="64dp"
+            android:layout_height="wrap_content"
             android:layout_marginLeft="6dp"
             android:layout_weight="1"
+            android:minHeight="64dp"
             android:text="@string/btn_resetar" />
     </LinearLayout>
 </LinearLayout>

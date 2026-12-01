@@ -1,48 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- sw600dp\dimens.xml -->
+<!-- values-sw600dp/dimens.xml — TABLETS (≥ 600dp de menor largura) -->
 <resources>
+    <!-- ============================================= -->
+    <!-- Espaçamentos gerais                            -->
+    <!-- ============================================= -->
     <dimen name="padding_default">16dp</dimen>
+    <dimen name="padding_padrao">16dp</dimen>
+
+    <!-- ============================================= -->
+    <!-- Títulos e cabeçalhos                           -->
+    <!-- ============================================= -->
+    <dimen name="title_text_size">32sp</dimen>
+    <dimen name="header_text_size">24sp</dimen>
+
+    <!-- ============================================= -->
+    <!-- Bolas de destaque                              -->
+    <!-- ============================================= -->
+    <dimen name="last_number_circle_size">110dp</dimen>
+    <dimen name="previous_number_circle_size">80dp</dimen>
+    <dimen name="last_number_text_size">48sp</dimen>
+    <dimen name="previous_number_text_size">32sp</dimen>
+    <dimen name="number_text_size">14sp</dimen>
+
+    <!-- ============================================= -->
+    <!-- Textos do painel                               -->
+    <!-- ============================================= -->
+    <dimen name="ultimo_numero_text_size">13sp</dimen>
+    <dimen name="bolas_sorteadas_text_size">14sp</dimen>
+    <dimen name="contador_bolas_text_size">64sp</dimen>
+    <dimen name="tempo_sorteio_label_size">14sp</dimen>
+    <dimen name="tempo_sorteio_value_size">48sp</dimen>
+    <dimen name="button_text_size">18sp</dimen>
+    <dimen name="botao_text_size">18sp</dimen>
+
+    <!-- ============================================= -->
+    <!-- Grade auto-ajustável                           -->
+    <!-- (células maiores, mais espaçadas)              -->
+    <!-- ============================================= -->
+    <dimen name="cell_margin">6dp</dimen>
+    <dimen name="grid_target_cell_phone">96dp</dimen>
+    <dimen name="grid_target_cell_tablet">120dp</dimen>
+    <dimen name="grid_tablet_threshold">900dp</dimen>
+    <dimen name="grid_cell_min_size">56dp</dimen>
+    <dimen name="grid_cell_max_size">140dp</dimen>
+    <integer name="grid_min_columns">6</integer>
+    <integer name="grid_max_columns">12</integer>
+    <string name="grid_font_ratio">0.38</string>
+
+    <!-- ============================================= -->
+    <!-- Legado (fallback)                              -->
+    <!-- ============================================= -->
+    <dimen name="cell_size">68dp</dimen>
+    <dimen name="cell_text_size">34sp</dimen>
+    <dimen name="bola_text_size">54sp</dimen>
     <dimen name="text_size_large">32sp</dimen>
     <dimen name="text_size_medium">20sp</dimen>
     <dimen name="text_size_small">16sp</dimen>
-    <!-- Tamanhos da grade -->
-    <dimen name="cell_size">72dp</dimen>
-    <dimen name="cell_margin">2dp</dimen>
-
-    <!-- Tamanhos de texto -->
-    <dimen name="cell_text_size">34sp</dimen>
-    <dimen name="bola_text_size">54sp</dimen>
-
-    <!-- Espaçamentos gerais -->
-    <dimen name="padding_padrao">16dp</dimen>
-
-    <!-- Outros possíveis -->
-    <dimen name="header_text_size">24sp</dimen>
-    <dimen name="botao_text_size">18sp</dimen>
-    <!-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx -->
-    <!-- Texto principal -->
-    <dimen name="title_text_size">80sp</dimen>
-
-    <!-- Número sorteado -->
-    <dimen name="number_text_size">38sp</dimen>
-    <dimen name="last_number_circle_size">80dp</dimen>
-    <dimen name="last_number_text_size">48sp</dimen>
-
-    <!-- Último número -->
-    <dimen name="previous_number_circle_size">60dp</dimen>
-    <dimen name="previous_number_text_size">32sp</dimen>
-    <dimen name="ultimo_numero_text_size">38sp</dimen>
-
-    <!-- Contador de bolas -->
-    <dimen name="bolas_sorteadas_text_size">38sp</dimen>
-    <dimen name="contador_bolas_text_size">38sp</dimen>
-
-    <!-- Cronômetro -->
-    <dimen name="tempo_sorteio_label_size">38sp</dimen>
-    <dimen name="tempo_sorteio_value_size">38sp</dimen>
-
-    <!-- Botões -->
-    <dimen name="button_text_size">18sp</dimen>
-
-
 </resources>

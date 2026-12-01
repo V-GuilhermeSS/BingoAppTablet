@@ -9,6 +9,9 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <!-- ============================================ -->
+    <!-- TÍTULO COM EFEITOS                            -->
+    <!-- ============================================ -->
     <LinearLayout
         android:id="@+id/titleContainer"
         android:layout_width="match_parent"
@@ -54,6 +57,9 @@
             android:background="@color/accent" />
     </LinearLayout>
 
+    <!-- ============================================ -->
+    <!-- PAINEL DE BOLAS                               -->
+    <!-- ============================================ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -128,6 +134,9 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- ============================================ -->
+    <!-- PAINEL CONTADOR + CRONÔMETRO                   -->
+    <!-- ============================================ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -196,6 +205,9 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- ============================================ -->
+    <!-- GRADE (auto-ajuste)                           -->
+    <!-- ============================================ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -204,32 +216,34 @@
         android:background="@drawable/card_background"
         android:padding="8dp">
 
-        <ScrollView
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:fadingEdge="none"
+            android:fillViewport="true"
             android:scrollbars="none">
 
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+            <ScrollView
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
                 android:fadingEdge="none"
-                android:scrollbars="none"
-                tools:ignore="SpeakableTextPresentCheck">
+                android:fillViewport="true"
+                android:scrollbars="none">
 
                 <GridLayout
                     android:id="@+id/numberGrid"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:alignmentMode="alignMargins"
-                    android:columnCount="8"
                     android:padding="4dp"
-                    android:rowCount="12"
                     android:useDefaultMargins="false" />
-            </HorizontalScrollView>
-        </ScrollView>
+            </ScrollView>
+        </HorizontalScrollView>
     </LinearLayout>
 
+    <!-- ============================================ -->
+    <!-- BOTÕES DE CONTROLE                            -->
+    <!-- ============================================ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -242,28 +256,31 @@
             android:id="@+id/btnSortear"
             style="@style/AppButtonAccent"
             android:layout_width="0dp"
-            android:layout_height="60dp"
+            android:layout_height="wrap_content"
             android:layout_marginRight="6dp"
             android:layout_weight="1"
+            android:minHeight="60dp"
             android:text="@string/btn_sortear" />
 
         <Button
             android:id="@+id/btnConfig"
             style="@style/AppButton"
             android:layout_width="0dp"
-            android:layout_height="60dp"
+            android:layout_height="wrap_content"
             android:layout_marginLeft="3dp"
             android:layout_marginRight="3dp"
             android:layout_weight="1"
+            android:minHeight="60dp"
             android:text="@string/btn_configurar" />
 
         <Button
             android:id="@+id/btnReset"
             style="@style/AppButtonDanger"
             android:layout_width="0dp"
-            android:layout_height="60dp"
+            android:layout_height="wrap_content"
             android:layout_marginLeft="6dp"
             android:layout_weight="1"
+            android:minHeight="60dp"
             android:text="@string/btn_resetar" />
     </LinearLayout>
 </LinearLayout>

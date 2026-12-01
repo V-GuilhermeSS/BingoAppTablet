@@ -36,7 +36,8 @@ public class Cronometro {
                 handler.postDelayed(this, 1000);
             }
         };
-        handler.post(runnable);
+        // ✅ Começa em 00:00 (espera 1s antes do primeiro tick)
+        handler.postDelayed(runnable, 1000);
     }
 
     public void parar() {
