@@ -22,7 +22,7 @@ public class ConfiguracoesActivity extends AppCompatActivity {
 
     public static final String PREFS_NAME = "bingo_config";
     public static final String KEY_TIPO_BINGO = "tipoBingo";
-    public static final String KEY_MODO = "modo";          // "manual" | "automatico" | "normal"
+    public static final String KEY_MODO = "modo";
     public static final String KEY_INTERVALO = "intervalo";
     public static final String KEY_SOM_NUMEROS = "somNumeros";
 
@@ -30,8 +30,8 @@ public class ConfiguracoesActivity extends AppCompatActivity {
     private RadioButton rbBingo75, rbBingo90, rbManual, rbAutomatico, rbNormal;
     private LinearLayout llIntervalo, llFrases;
     private Spinner spinnerIntervalo;
-    private CheckBox cbSomNumeros, cbFrasesAtivas;
-    private EditText etNovaFrase;
+    private CheckBox cbSomNumeros, cbFrasesAtivas, cbFraseFinalAtiva;
+    private EditText etNovaFrase, etFraseFinal;
     private Button btnAdicionarFrase, btnSalvar, btnCancelar;
     private TextView tvFrasePadrao;
 
@@ -44,7 +44,6 @@ public class ConfiguracoesActivity extends AppCompatActivity {
 
         gerenciadorFrases = new GerenciadorFrases(this);
 
-        // Bind views
         rgTipoBingo = findViewById(R.id.rgTipoBingo);
         rbBingo75 = findViewById(R.id.rbBingo75);
         rbBingo90 = findViewById(R.id.rbBingo90);
@@ -62,8 +61,9 @@ public class ConfiguracoesActivity extends AppCompatActivity {
         btnSalvar = findViewById(R.id.btnSalvar);
         btnCancelar = findViewById(R.id.btnCancelar);
         tvFrasePadrao = findViewById(R.id.tvFrasePadrao);
+        cbFraseFinalAtiva = findViewById(R.id.cbFraseFinalAtiva);
+        etFraseFinal = findViewById(R.id.etFraseFinal);
 
-        // Spinner de intervalo
         Integer[] intervalos = {3, 5, 10, 15, 20};
         ArrayAdapter<Integer> adapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, intervalos);
@@ -104,12 +104,10 @@ public class ConfiguracoesActivity extends AppCompatActivity {
     private void carregarConfiguracoes() {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
 
-        // Tipo de bingo
         int tipo = prefs.getInt(KEY_TIPO_BINGO, 75);
         if (tipo == 75) rbBingo75.setChecked(true);
         else rbBingo90.setChecked(true);
 
-        // Modo
         String modo = prefs.getString(KEY_MODO, "normal");
         switch (modo) {
             case "manual":      rbManual.setChecked(true); break;
@@ -117,7 +115,6 @@ public class ConfiguracoesActivity extends AppCompatActivity {
             default:            rbNormal.setChecked(true); break;
         }
 
-        // Intervalo
         int intervalo = prefs.getInt(KEY_INTERVALO, 5);
         Integer[] intervalos = {3, 5, 10, 15, 20};
         for (int i = 0; i < intervalos.length; i++) {
@@ -127,36 +124,34 @@ public class ConfiguracoesActivity extends AppCompatActivity {
             }
         }
 
-        // Som dos números
         cbSomNumeros.setChecked(prefs.getBoolean(KEY_SOM_NUMEROS, true));
-
-        // Frases
         cbFrasesAtivas.setChecked(gerenciadorFrases.isFrasesAtivas());
+
+        // Frase final
+        cbFraseFinalAtiva.setChecked(gerenciadorFrases.isFraseFinalAtiva());
+        etFraseFinal.setText(gerenciadorFrases.getFraseFinal());
     }
 
     private void salvarConfiguracoes() {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         SharedPreferences.Editor editor = prefs.edit();
 
-        // Tipo
         editor.putInt(KEY_TIPO_BINGO, rbBingo75.isChecked() ? 75 : 90);
 
-        // Modo
         String modo = "normal";
         if (rbManual.isChecked()) modo = "manual";
         else if (rbAutomatico.isChecked()) modo = "automatico";
         editor.putString(KEY_MODO, modo);
 
-        // Intervalo
         editor.putInt(KEY_INTERVALO, (Integer) spinnerIntervalo.getSelectedItem());
-
-        // Som
         editor.putBoolean(KEY_SOM_NUMEROS, cbSomNumeros.isChecked());
-
         editor.apply();
 
-        // Frases
         gerenciadorFrases.setFrasesAtivas(cbFrasesAtivas.isChecked());
+
+        // Frase final
+        gerenciadorFrases.setFraseFinalAtiva(cbFraseFinalAtiva.isChecked());
+        gerenciadorFrases.setFraseFinal(etFraseFinal.getText().toString());
     }
 
     private void atualizarVisibilidadeIntervalo() {

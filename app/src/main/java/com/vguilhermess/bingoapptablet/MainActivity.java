@@ -42,6 +42,13 @@ public class MainActivity extends AppCompatActivity {
     private boolean manualAtivo = false;
     private boolean autoSorteioAtivo = false;
     private boolean autoSorteioPausado = false;
+
+    /**
+     * true = o sorteio automático já foi iniciado pelo menos uma vez.
+     * false = nunca foi iniciado (botão mostra "Começar").
+     */
+    private boolean autoSorteioIniciado = false;
+
     private int intervaloSegundos = 5;
 
     private Sorteador sorteador;
@@ -117,6 +124,7 @@ public class MainActivity extends AppCompatActivity {
             manualAtivo = savedInstanceState.getBoolean("manualAtivo", false);
             autoSorteioAtivo = savedInstanceState.getBoolean("autoSorteioAtivo", false);
             autoSorteioPausado = savedInstanceState.getBoolean("autoSorteioPausado", false);
+            autoSorteioIniciado = savedInstanceState.getBoolean("autoSorteioIniciado", false);
             intervaloSegundos = savedInstanceState.getInt("intervaloSegundos", 5);
             cbSomAtivo.setChecked(savedInstanceState.getBoolean("somAtivo", true));
         }
@@ -143,12 +151,12 @@ public class MainActivity extends AppCompatActivity {
             boolean cronometroAtivo = savedInstanceState.getBoolean("cronometroAtivo", false);
             if (cronometroAtivo) cronometro.iniciar();
 
-            if (autoSorteioAtivo && !autoSorteioPausado) {
+            if (autoSorteioAtivo && !autoSorteioPausado && autoSorteioIniciado) {
                 sorteador.iniciarSorteioAutomatico();
                 cronometro.iniciar();
             }
         } else {
-            // ✅ Primeira execução: aplica a configuração SEM iniciar o jogo
+            // Primeira execução: aplica config SEM iniciar
             carregarConfiguracoesSalvas(false);
         }
 
@@ -158,23 +166,38 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 if (manualAtivo) {
+                    // MODO MANUAL
                     cronometro.iniciar();
                     mostrarDialogoManual();
+
                 } else if (autoSorteioAtivo) {
-                    if (autoSorteioPausado) {
-                        // Continuar
-                        cronometro.iniciar();
+                    // MODO AUTOMÁTICO
+
+                    if (!autoSorteioIniciado) {
+                        // ✅ Nunca iniciado → "Começar" → INICIA
+                        autoSorteioIniciado = true;
                         autoSorteioPausado = false;
-                        btnSortear.setText(R.string.pausar);
+                        cronometro.iniciar();
                         sorteador.iniciarSorteioAutomatico();
+                        atualizarTextoDosBotoes();
+
+                    } else if (autoSorteioPausado) {
+                        // ✅ Pausado → "Continuar" → RETOMA
+                        autoSorteioPausado = false;
+                        cronometro.iniciar();
+                        sorteador.iniciarSorteioAutomatico();
+                        atualizarTextoDosBotoes();
+
                     } else {
-                        // Pausar
+                        // ✅ Rodando → "Pausar" → PAUSA
                         autoSorteioPausado = true;
                         cronometro.parar();
-                        btnSortear.setText(R.string.continuar);
                         sorteador.pausarSorteio();
+                        atualizarTextoDosBotoes();
                     }
+
                 } else {
+                    // MODO NORMAL
                     int numero = sorteador.sortearNumeroUnico();
                     falarNumero(numero);
                     cronometro.iniciar();
@@ -191,6 +214,7 @@ public class MainActivity extends AppCompatActivity {
                         .setPositiveButton("Sim, resetar", (dialog, which) -> {
                             autoSorteioAtivo = false;
                             autoSorteioPausado = false;
+                            autoSorteioIniciado = false;
                             manualAtivo = false;
 
                             sorteador.pausarSorteio();
@@ -221,7 +245,6 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Registra um ContentObserver que observa mudanças no volume do sistema.
-     * Funciona em API 19+ (ao contrário do OnVolumeChangedListener, que exige API 26+).
      */
     private void configurarListenerVolume() {
         if (audioManager == null) return;
@@ -277,9 +300,6 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Aplica a configuração salva. NÃO inicia sorteio nem cronômetro.
-     *
-     * @param iniciarSeAutomatico Se true, inicia o sorteio automático quando o modo salvo é "automatico".
-     *                            Use false no onCreate e true no onActivityResult (se quiser).
      */
     private void carregarConfiguracoesSalvas(boolean iniciarSeAutomatico) {
         SharedPreferences prefs = getSharedPreferences(
@@ -290,17 +310,33 @@ public class MainActivity extends AppCompatActivity {
         int novoIntervalo = prefs.getInt(ConfiguracoesActivity.KEY_INTERVALO, 5);
         boolean somNumeros = prefs.getBoolean(ConfiguracoesActivity.KEY_SOM_NUMEROS, true);
 
+        // Detecta mudança de modo
+        boolean modoAutomaticoAnterior = autoSorteioAtivo;
+        boolean manualAnterior = manualAtivo;
+
         manualAtivo = modo.equals("manual");
         autoSorteioAtivo = modo.equals("automatico");
-        autoSorteioPausado = false;
         intervaloSegundos = novoIntervalo;
         cbSomAtivo.setChecked(somNumeros);
+
+        // Se mudou de modo (ou entrou no automático pela 1ª vez), reseta o estado
+        if (autoSorteioAtivo != modoAutomaticoAnterior || manualAtivo != manualAnterior) {
+            // Saiu do automático OU entrou → botão volta a "Começar"
+            autoSorteioIniciado = false;
+            autoSorteioPausado = false;
+            sorteador.pausarSorteio();
+            cronometro.parar();
+        }
 
         if (novoTipo != tipoBingo) {
             tipoBingo = novoTipo;
             if (sorteador.getNumerosSorteados().isEmpty()) {
                 sorteador.setTipoBingo(tipoBingo);
                 sorteador.inicializarGrade();
+
+                if (gerenciadorFrases != null) {
+                    gerenciadorFrases.limparHistorico();
+                }
             }
         }
 
@@ -310,7 +346,8 @@ public class MainActivity extends AppCompatActivity {
         sorteador.pausarSorteio();
         cronometro.parar();
 
-        if (iniciarSeAutomatico && autoSorteioAtivo) {
+        if (iniciarSeAutomatico && autoSorteioAtivo && autoSorteioIniciado) {
+            autoSorteioPausado = false;
             sorteador.iniciarSorteioAutomatico();
             cronometro.iniciar();
         }
@@ -322,10 +359,30 @@ public class MainActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_CONFIG && resultCode == RESULT_OK) {
-            // Ao voltar da tela de config, aplica sem iniciar automaticamente.
-            // O usuário clica em "Sortear/Pausar/Continuar" quando quiser.
             carregarConfiguracoesSalvas(false);
         }
+        atualizarTextoDosBotoes();
+    }
+
+    /**
+     * Pausa o sorteio automaticamente quando a Activity perde o foco.
+     * Se o sorteio nunca foi iniciado, mantém o estado "Começar".
+     */
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (autoSorteioAtivo && autoSorteioIniciado && !autoSorteioPausado) {
+            autoSorteioPausado = true;
+            sorteador.pausarSorteio();
+            cronometro.parar();
+        }
+        atualizarTextoDosBotoes();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        atualizarTextoDosBotoes();
     }
 
     private void configurarBolinhasTexto(TextView tv, int dimenTamanho, int dimenTexto) {
@@ -369,7 +426,13 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Fala frase (se ativa) e/ou número (se TTS ativo), com pausa entre eles.
-     * Usa o volume natural do STREAM_MUSIC (ajustável pelos botões físicos).
+     * Se o número sorteado for o ÚLTIMO (todas as bolas foram sorteadas),
+     * fala a frase final em vez da frase normal.
+     */
+    /**
+     * Fala frase (se ativa) e/ou número (se TTS ativo), com pausa entre eles.
+     * Se o número sorteado for o ÚLTIMO (todas as bolas foram sorteadas)
+     * E a frase final estiver ativa, acrescenta a frase final DEPOIS do número.
      */
     public void falarNumero(int numero) {
         if (numero <= 0 || tts == null) return;
@@ -377,28 +440,52 @@ public class MainActivity extends AppCompatActivity {
         boolean somNumeros = cbSomAtivo != null && cbSomAtivo.isChecked();
         boolean frasesAtivas = gerenciadorFrases != null
                 && gerenciadorFrases.isFrasesAtivas();
+        boolean fraseFinalAtiva = gerenciadorFrases != null
+                && gerenciadorFrases.isFraseFinalAtiva();
 
-        if (!somNumeros && !frasesAtivas) return;
+        // É o último número?
+        boolean ultimoNumero = sorteador != null
+                && sorteador.getNumerosSorteados().size() == tipoBingo;
+
+        if (!somNumeros && !frasesAtivas && !(ultimoNumero && fraseFinalAtiva)) {
+            return;
+        }
 
         tts.setSpeechRate(0.8f);
 
-        // Caso 1: frase + número (com pausa)
+        // ============ Caso 1: frase + número ============
         if (frasesAtivas && somNumeros) {
             final String frase = gerenciadorFrases.getFraseAleatoria();
             final String textoNumero = "Número " + numero + ".";
 
+            final boolean falarFinalDepois = ultimoNumero && fraseFinalAtiva;
+            final String fraseFinal = falarFinalDepois
+                    ? gerenciadorFrases.getFraseFinal()
+                    : null;
+
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override
-                public void onStart(String utteranceId) { /* nada */ }
+                public void onStart(String utteranceId) { }
 
                 @Override
                 public void onDone(String utteranceId) {
                     if ("FRASE_ID".equals(utteranceId)) {
+                        // Falou a frase → pausa → fala o número
                         new Handler(Looper.getMainLooper()).postDelayed(
                                 new Runnable() {
                                     @Override
                                     public void run() {
                                         falarTexto(textoNumero, "NUMERO_ID");
+                                    }
+                                }, PAUSA_ENTRE_FRASE_E_NUMERO_MS);
+
+                    } else if ("NUMERO_ID".equals(utteranceId) && falarFinalDepois) {
+                        // Falou o número → pausa → fala a frase final
+                        new Handler(Looper.getMainLooper()).postDelayed(
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        falarTexto(fraseFinal, "FINAL_ID");
                                     }
                                 }, PAUSA_ENTRE_FRASE_E_NUMERO_MS);
                     }
@@ -408,6 +495,8 @@ public class MainActivity extends AppCompatActivity {
                 public void onError(String utteranceId) {
                     if ("FRASE_ID".equals(utteranceId)) {
                         falarTexto(textoNumero, "NUMERO_ID");
+                    } else if ("NUMERO_ID".equals(utteranceId) && falarFinalDepois) {
+                        falarTexto(fraseFinal, "FINAL_ID");
                     }
                 }
             });
@@ -416,17 +505,84 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // Caso 2: só frase
+        // ============ Caso 2: só frase ============
         if (frasesAtivas) {
-            String frase = gerenciadorFrases.getFraseAleatoria() + ".";
-            tts.setOnUtteranceProgressListener(null);
+            final String frase = gerenciadorFrases.getFraseAleatoria() + ".";
+            final boolean falarFinalDepois = ultimoNumero && fraseFinalAtiva;
+            final String fraseFinal = falarFinalDepois
+                    ? gerenciadorFrases.getFraseFinal()
+                    : null;
+
+            if (falarFinalDepois) {
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override
+                    public void onStart(String utteranceId) { }
+
+                    @Override
+                    public void onDone(String utteranceId) {
+                        if ("FRASE_ID".equals(utteranceId)) {
+                            new Handler(Looper.getMainLooper()).postDelayed(
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            falarTexto(fraseFinal, "FINAL_ID");
+                                        }
+                                    }, PAUSA_ENTRE_FRASE_E_NUMERO_MS);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String utteranceId) {
+                        if ("FRASE_ID".equals(utteranceId)) {
+                            falarTexto(fraseFinal, "FINAL_ID");
+                        }
+                    }
+                });
+            } else {
+                tts.setOnUtteranceProgressListener(null);
+            }
+
             falarTexto(frase, "FRASE_ID");
             return;
         }
 
-        // Caso 3: só número
-        tts.setOnUtteranceProgressListener(null);
-        falarTexto("Número " + numero + ".", "NUMERO_ID");
+        // ============ Caso 3: só número ============
+        final String textoNumero = "Número " + numero + ".";
+        final boolean falarFinalDepois = ultimoNumero && fraseFinalAtiva;
+        final String fraseFinal = falarFinalDepois
+                ? gerenciadorFrases.getFraseFinal()
+                : null;
+
+        if (falarFinalDepois) {
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override
+                public void onStart(String utteranceId) { }
+
+                @Override
+                public void onDone(String utteranceId) {
+                    if ("NUMERO_ID".equals(utteranceId)) {
+                        new Handler(Looper.getMainLooper()).postDelayed(
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        falarTexto(fraseFinal, "FINAL_ID");
+                                    }
+                                }, PAUSA_ENTRE_FRASE_E_NUMERO_MS);
+                    }
+                }
+
+                @Override
+                public void onError(String utteranceId) {
+                    if ("NUMERO_ID".equals(utteranceId)) {
+                        falarTexto(fraseFinal, "FINAL_ID");
+                    }
+                }
+            });
+        } else {
+            tts.setOnUtteranceProgressListener(null);
+        }
+
+        falarTexto(textoNumero, "NUMERO_ID");
     }
 
     private void falarTexto(String texto, String utteranceId) {
@@ -441,12 +597,33 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Atualiza o texto do botão conforme o modo e o estado atual.
+     *
+     *  - Manual      → "Marcar"
+     *  - Normal      → "Sortear"
+     *  - Automático:
+     *      - Nunca iniciado → "Começar"
+     *      - Rodando        → "Pausar"
+     *      - Pausado        → "Continuar"
+     */
     @SuppressLint("SetTextI18n")
     private void atualizarTextoDosBotoes() {
-        if (manualAtivo) btnSortear.setText("Marcar");
-        else if (autoSorteioAtivo) btnSortear.setText(
-                autoSorteioPausado ? "Continuar" : "Pausar");
-        else btnSortear.setText("Sortear");
+        if (manualAtivo) {
+            btnSortear.setText("Marcar");
+
+        } else if (autoSorteioAtivo) {
+            if (!autoSorteioIniciado) {
+                btnSortear.setText("Começar");
+            } else if (autoSorteioPausado) {
+                btnSortear.setText("Continuar");
+            } else {
+                btnSortear.setText("Pausar");
+            }
+
+        } else {
+            btnSortear.setText("Sortear");
+        }
     }
 
     @Override
@@ -456,6 +633,7 @@ public class MainActivity extends AppCompatActivity {
         outState.putBoolean("manualAtivo", manualAtivo);
         outState.putBoolean("autoSorteioAtivo", autoSorteioAtivo);
         outState.putBoolean("autoSorteioPausado", autoSorteioPausado);
+        outState.putBoolean("autoSorteioIniciado", autoSorteioIniciado);
         outState.putInt("intervaloSegundos", intervaloSegundos);
         outState.putBoolean("somAtivo", cbSomAtivo != null && cbSomAtivo.isChecked());
 
