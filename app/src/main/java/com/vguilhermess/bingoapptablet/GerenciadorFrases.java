@@ -8,6 +8,7 @@ import org.json.JSONException;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Random;
 
@@ -16,6 +17,13 @@ public class GerenciadorFrases {
     private static final String PREFS = "bingo_frases";
     private static final String KEY_LISTA = "frases";
     private static final String KEY_ATIVAS = "frases_ativas";
+
+    /**
+     * Quantas frases anteriores devem ser "esquecidas" para evitar repetição.
+     * Ex: 3 significa que uma frase só pode ser sorteada novamente depois
+     * de outras 3 frases terem sido usadas.
+     */
+    private static final int HISTORICO_TAMANHO = 3;
 
     // Frases padrão (usadas se o usuário não cadastrar nenhuma)
     private static final List<String> FRASES_PADRAO = Arrays.asList(
@@ -31,6 +39,9 @@ public class GerenciadorFrases {
 
     private final SharedPreferences prefs;
     private final Random random = new Random();
+
+    // 🔁 Histórico das últimas N frases usadas (mais recente no fim)
+    private final LinkedList<String> historicoRecente = new LinkedList<>();
 
     public GerenciadorFrases(Context ctx) {
         this.prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -82,11 +93,56 @@ public class GerenciadorFrases {
     }
 
     /**
-     * Retorna uma frase aleatória (do usuário, ou padrão se não houver).
+     * Retorna uma frase aleatória evitando repetir as últimas N frases usadas.
+     *
+     * Estratégia:
+     *  1. Monta a lista "disponível" = todas as frases menos as do histórico recente.
+     *  2. Se a lista ficou vazia (poucas frases cadastradas), reseta o histórico.
+     *  3. Sorteia uma da lista disponível.
+     *  4. Adiciona a sorteada ao histórico (limitado a HISTORICO_TAMANHO).
      */
     public String getFraseAleatoria() {
         List<String> frases = getFrases();
         if (frases.isEmpty()) frases = FRASES_PADRAO;
-        return frases.get(random.nextInt(frases.size()));
+
+        // Se só existe 1 frase, não há como evitar repetição
+        if (frases.size() == 1) {
+            registrarNoHistorico(frases.get(0));
+            return frases.get(0);
+        }
+
+        // Filtra as frases que NÃO estão no histórico recente
+        List<String> disponiveis = new ArrayList<>();
+        for (String f : frases) {
+            if (!historicoRecente.contains(f)) {
+                disponiveis.add(f);
+            }
+        }
+
+        // Se todas as frases estão no histórico (poucas frases cadastradas),
+        // libera tudo (reseta o histórico).
+        if (disponiveis.isEmpty()) {
+            historicoRecente.clear();
+            disponiveis.addAll(frases);
+        }
+
+        // Sorteia entre as disponíveis
+        String escolhida = disponiveis.get(random.nextInt(disponiveis.size()));
+        registrarNoHistorico(escolhida);
+        return escolhida;
+    }
+
+    private void registrarNoHistorico(String frase) {
+        historicoRecente.addLast(frase);
+        while (historicoRecente.size() > HISTORICO_TAMANHO) {
+            historicoRecente.removeFirst();
+        }
+    }
+
+    /**
+     * Limpa o histórico (útil ao resetar o jogo ou trocar o tipo de bingo).
+     */
+    public void limparHistorico() {
+        historicoRecente.clear();
     }
 }

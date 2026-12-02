@@ -5,10 +5,14 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.database.ContentObserver;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -29,6 +33,7 @@ import java.util.Locale;
 public class MainActivity extends AppCompatActivity {
 
     private static final int REQUEST_CONFIG = 100;
+    private static final long PAUSA_ENTRE_FRASE_E_NUMERO_MS = 400;
 
     private Button btnSortear;
     private CheckBox cbSomAtivo;
@@ -43,6 +48,13 @@ public class MainActivity extends AppCompatActivity {
     private Cronometro cronometro;
     private TextToSpeech tts;
     private GerenciadorFrases gerenciadorFrases;
+
+    // Controle de volume
+    private AudioManager audioManager;
+    private ContentObserver volumeObserver;
+    private Handler volumeHandler;
+    private Runnable toastVolumeRunnable;
+    private int ultimoVolume = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,6 +96,10 @@ public class MainActivity extends AppCompatActivity {
         // Gerenciador de frases
         gerenciadorFrases = new GerenciadorFrases(this);
 
+        // AudioManager + listener de volume
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        configurarListenerVolume();
+
         // Inicializa TTS
         tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
             @Override
@@ -121,6 +137,7 @@ public class MainActivity extends AppCompatActivity {
         sorteador.inicializarGrade();
 
         if (savedInstanceState != null) {
+            // Ao girar a tela, retoma o estado em que estava
             long tempoDecorrido = savedInstanceState.getLong("tempoDecorrido", 0);
             cronometro.setTempoDecorrido(tempoDecorrido);
             boolean cronometroAtivo = savedInstanceState.getBoolean("cronometroAtivo", false);
@@ -131,8 +148,8 @@ public class MainActivity extends AppCompatActivity {
                 cronometro.iniciar();
             }
         } else {
-            // ✅ Primeira execução: carrega configs salvas (ou defaults)
-            carregarConfiguracoesSalvas();
+            // ✅ Primeira execução: aplica a configuração SEM iniciar o jogo
+            carregarConfiguracoesSalvas(false);
         }
 
         atualizarTextoDosBotoes();
@@ -145,11 +162,13 @@ public class MainActivity extends AppCompatActivity {
                     mostrarDialogoManual();
                 } else if (autoSorteioAtivo) {
                     if (autoSorteioPausado) {
+                        // Continuar
                         cronometro.iniciar();
                         autoSorteioPausado = false;
                         btnSortear.setText(R.string.pausar);
                         sorteador.iniciarSorteioAutomatico();
                     } else {
+                        // Pausar
                         autoSorteioPausado = true;
                         cronometro.parar();
                         btnSortear.setText(R.string.continuar);
@@ -173,9 +192,17 @@ public class MainActivity extends AppCompatActivity {
                             autoSorteioAtivo = false;
                             autoSorteioPausado = false;
                             manualAtivo = false;
+
+                            sorteador.pausarSorteio();
                             sorteador.resetar();
+                            cronometro.parar();
                             cronometro.resetar();
                             sorteador.inicializarGrade();
+
+                            if (gerenciadorFrases != null) {
+                                gerenciadorFrases.limparHistorico();
+                            }
+
                             atualizarTextoDosBotoes();
                         })
                         .setNegativeButton("Cancelar", null)
@@ -183,7 +210,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // ✅ Abre a nova tela de configurações
         btnConfig.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -194,10 +220,68 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Carrega configurações salvas em SharedPreferences e aplica no jogo.
-     * Chamado no onCreate (primeira vez) e no onActivityResult (após salvar).
+     * Registra um ContentObserver que observa mudanças no volume do sistema.
+     * Funciona em API 19+ (ao contrário do OnVolumeChangedListener, que exige API 26+).
      */
-    private void carregarConfiguracoesSalvas() {
+    private void configurarListenerVolume() {
+        if (audioManager == null) return;
+
+        volumeHandler = new Handler(Looper.getMainLooper());
+        ultimoVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+
+        volumeObserver = new ContentObserver(volumeHandler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                super.onChange(selfChange);
+
+                int volumeAtual = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+                if (volumeAtual == ultimoVolume) return;
+                ultimoVolume = volumeAtual;
+
+                int max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                int percent = max > 0 ? (int) ((volumeAtual * 100f) / max) : 0;
+
+                if (toastVolumeRunnable != null) {
+                    volumeHandler.removeCallbacks(toastVolumeRunnable);
+                }
+
+                toastVolumeRunnable = new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(MainActivity.this,
+                                "Volume de mídia: " + percent + "%",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                };
+                volumeHandler.postDelayed(toastVolumeRunnable, 100);
+            }
+        };
+
+        getContentResolver().registerContentObserver(
+                android.provider.Settings.System.CONTENT_URI,
+                true,
+                volumeObserver
+        );
+    }
+
+    private void removerListenerVolume() {
+        if (volumeObserver != null) {
+            try {
+                getContentResolver().unregisterContentObserver(volumeObserver);
+            } catch (Exception ignored) { }
+        }
+        if (volumeHandler != null && toastVolumeRunnable != null) {
+            volumeHandler.removeCallbacks(toastVolumeRunnable);
+        }
+    }
+
+    /**
+     * Aplica a configuração salva. NÃO inicia sorteio nem cronômetro.
+     *
+     * @param iniciarSeAutomatico Se true, inicia o sorteio automático quando o modo salvo é "automatico".
+     *                            Use false no onCreate e true no onActivityResult (se quiser).
+     */
+    private void carregarConfiguracoesSalvas(boolean iniciarSeAutomatico) {
         SharedPreferences prefs = getSharedPreferences(
                 ConfiguracoesActivity.PREFS_NAME, MODE_PRIVATE);
 
@@ -208,11 +292,10 @@ public class MainActivity extends AppCompatActivity {
 
         manualAtivo = modo.equals("manual");
         autoSorteioAtivo = modo.equals("automatico");
-        if (autoSorteioAtivo) autoSorteioPausado = false;
+        autoSorteioPausado = false;
         intervaloSegundos = novoIntervalo;
         cbSomAtivo.setChecked(somNumeros);
 
-        // Tipo de bingo mudou?
         if (novoTipo != tipoBingo) {
             tipoBingo = novoTipo;
             if (sorteador.getNumerosSorteados().isEmpty()) {
@@ -223,13 +306,13 @@ public class MainActivity extends AppCompatActivity {
 
         sorteador.setIntervaloSegundos(intervaloSegundos);
 
-        // Estado dos botões
-        if (autoSorteioAtivo) {
+        // Garante que nada está rodando após aplicar config
+        sorteador.pausarSorteio();
+        cronometro.parar();
+
+        if (iniciarSeAutomatico && autoSorteioAtivo) {
             sorteador.iniciarSorteioAutomatico();
             cronometro.iniciar();
-        } else {
-            sorteador.pausarSorteio();
-            if (!manualAtivo) cronometro.parar();
         }
 
         atualizarTextoDosBotoes();
@@ -239,7 +322,9 @@ public class MainActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_CONFIG && resultCode == RESULT_OK) {
-            carregarConfiguracoesSalvas();
+            // Ao voltar da tela de config, aplica sem iniciar automaticamente.
+            // O usuário clica em "Sortear/Pausar/Continuar" quando quiser.
+            carregarConfiguracoesSalvas(false);
         }
     }
 
@@ -283,8 +368,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Fala uma frase aleatória (se ativada) seguida do número (se TTS ativo).
-     * Se ambos desativados, não faz nada.
+     * Fala frase (se ativa) e/ou número (se TTS ativo), com pausa entre eles.
+     * Usa o volume natural do STREAM_MUSIC (ajustável pelos botões físicos).
      */
     public void falarNumero(int numero) {
         if (numero <= 0 || tts == null) return;
@@ -295,31 +380,64 @@ public class MainActivity extends AppCompatActivity {
 
         if (!somNumeros && !frasesAtivas) return;
 
-        StringBuilder texto = new StringBuilder();
-
-        if (frasesAtivas) {
-            texto.append(gerenciadorFrases.getFraseAleatoria()).append(". ");
-        }
-
-        if (somNumeros) {
-            texto.append("Número ").append(numero).append(".");
-        }
-
-        String falaFinal = texto.toString().trim();
-        if (falaFinal.isEmpty()) return;
-
         tts.setSpeechRate(0.8f);
 
-        AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        if (audioManager != null) {
-            int maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, maxVolume, 0);
+        // Caso 1: frase + número (com pausa)
+        if (frasesAtivas && somNumeros) {
+            final String frase = gerenciadorFrases.getFraseAleatoria();
+            final String textoNumero = "Número " + numero + ".";
+
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override
+                public void onStart(String utteranceId) { /* nada */ }
+
+                @Override
+                public void onDone(String utteranceId) {
+                    if ("FRASE_ID".equals(utteranceId)) {
+                        new Handler(Looper.getMainLooper()).postDelayed(
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        falarTexto(textoNumero, "NUMERO_ID");
+                                    }
+                                }, PAUSA_ENTRE_FRASE_E_NUMERO_MS);
+                    }
+                }
+
+                @Override
+                public void onError(String utteranceId) {
+                    if ("FRASE_ID".equals(utteranceId)) {
+                        falarTexto(textoNumero, "NUMERO_ID");
+                    }
+                }
+            });
+
+            falarTexto(frase + ".", "FRASE_ID");
+            return;
         }
 
+        // Caso 2: só frase
+        if (frasesAtivas) {
+            String frase = gerenciadorFrases.getFraseAleatoria() + ".";
+            tts.setOnUtteranceProgressListener(null);
+            falarTexto(frase, "FRASE_ID");
+            return;
+        }
+
+        // Caso 3: só número
+        tts.setOnUtteranceProgressListener(null);
+        falarTexto("Número " + numero + ".", "NUMERO_ID");
+    }
+
+    private void falarTexto(String texto, String utteranceId) {
+        if (tts == null || texto == null || texto.isEmpty()) return;
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            tts.speak(falaFinal, TextToSpeech.QUEUE_FLUSH, null, "NUMERO_ID");
+            tts.speak(texto, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
         } else {
-            tts.speak(falaFinal, TextToSpeech.QUEUE_FLUSH, null);
+            java.util.HashMap<String, String> params = new java.util.HashMap<>();
+            params.put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId);
+            tts.speak(texto, TextToSpeech.QUEUE_FLUSH, params);
         }
     }
 
@@ -356,6 +474,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         if (sorteador != null) sorteador.pausarSorteio();
         if (cronometro != null) cronometro.parar();
+        removerListenerVolume();
         if (tts != null) {
             tts.stop();
             tts.shutdown();
